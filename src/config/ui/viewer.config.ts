@@ -23,6 +23,7 @@ export const STORAGE_KEYS = {
 
 export const VIEWER_CONFIG = {
   defaultMode: READING_MODE.cascade,
+  cascadeMaxWidthPx: 880,
   feedbackDurationMs: 1_400,
   chromeIdleMs: 3_000,
   doubleTapWindowMs: 300,

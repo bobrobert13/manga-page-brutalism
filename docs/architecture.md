@@ -82,6 +82,27 @@ La fuente por defecto sigue siendo `fixture` hasta que un backend implemente est
 
 Clerk se ejecuta desde middleware. Las páginas protegidas usan `Astro.locals.auth()` y `useAccountService(Astro)`. Los datos personalizados envían `Cache-Control: private, no-store`; el catálogo público declara su política de caché en `HTTP_CONFIG`.
 
+## Visor
+
+El lector (`/titulo/[slug]/[chapter]`) es una isla Vue (`MangaViewer`) con tres modos de lectura. `cascade` es la contraparte del scroll vertical continuo de la referencia y el `defaultMode`; `page` y `slider` conservan su gesto propio.
+
+| Modo | Render | Gesto |
+|---|---|---|
+| `cascade` | columna vertical centrada (≤ `VIEWER_CONFIG.cascadeMaxWidthPx`) | scroll + hint inicial |
+| `page` | una página con transición | swipe / click de mitades / pinch y doble tap zoom |
+| `slider` | carrusel horizontal con snap | scroll horizontal |
+
+La barra inferior de capítulos (`ViewerChapterBar`) concentra el contador de página y la navegación anterior/siguiente; el header conserva las tabs de modo y los deep-links. El chrome se auto-oculta solo en fullscreen tras `VIEWER_CONFIG.chromeIdleMs`.
+
+Persistencia: `inkpxl-viewer-<storageKey>-mode` y `-page` en localStorage, más query `?page=` (bidireccional, ver `useViewerPersistence` y `useViewerUrlSync`). Regla: no agregar valores a `READING_MODE` sin migrar `parseStoredMode` y sus tests, o los modos persistidos se perderían en silencio.
+
+La esencia de la referencia se concentra en `cascade`: columna centrada ≤ `cascadeMaxWidthPx`, páginas apiladas a ancho completo en móvil, contador y capítulos en la barra inferior, guía de scroll como hint inicial y auto-hide de chrome en fullscreen. Sin equivalente en la referencia (tabs de modo, auto-scroll, zoom, tema) se conserva el comportamiento propio.
+
+Verificación manual del visor: 360/390px sin scroll horizontal, columna ≤ 880px a 1920px, fullscreen con auto-hide tras `chromeIdleMs`, y `?page=N` aterrizando en la página N.
+
+
+
+
 ## Validación
 
 Antes de entregar cambios:
@@ -91,5 +112,6 @@ npm run format:check
 npm run lint
 npm run check
 npm run test
+npm run test:coverage
 npm run build
 ```

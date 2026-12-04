@@ -39,7 +39,14 @@ describe('MangaViewer', () => {
       nextChapterHref: PROPS.nextChapterHref,
       nextChapterLabel: PROPS.nextChapterLabel,
     });
-    expect(wrapper.get('.vp-stage__counter').text()).toBe('1/3');
+    const chapterBar = wrapper.getComponent({ name: 'ViewerChapterBar' });
+    expect(chapterBar.props()).toMatchObject({
+      prevChapterHref: PROPS.prevChapterHref,
+      nextChapterHref: PROPS.nextChapterHref,
+      prevChapterLabel: PROPS.prevChapterLabel,
+      nextChapterLabel: PROPS.nextChapterLabel,
+    });
+    expect(wrapper.find('.vp-stage__counter').exists()).toBe(false);
     expect(wrapper.findComponent(ViewerStage).exists()).toBe(true);
     expect(wrapper.findComponent(ViewerIndicator).exists()).toBe(true);
     expect(wrapper.findComponent(ViewerControls).exists()).toBe(true);

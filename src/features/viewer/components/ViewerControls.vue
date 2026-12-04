@@ -99,7 +99,7 @@ onBeforeUnmount(() => {
 .vp-fab {
   position: fixed;
   right: 16px;
-  bottom: 96px;
+  bottom: calc(96px + env(safe-area-inset-bottom));
   z-index: 40;
   display: flex;
   flex-direction: column;
