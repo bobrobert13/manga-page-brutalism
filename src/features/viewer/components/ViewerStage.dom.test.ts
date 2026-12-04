@@ -130,13 +130,18 @@ describe('ViewerStage', () => {
     expect(wrapper.find('.vp-stage__cascade').exists()).toBe(false);
   });
 
-  it('shows no scroll hint in slider mode', async () => {
+  it('shows the scroll hint in slider mode until the reader advances', async () => {
     const { state, wrapper } = mountStage('slider');
     state.currentIndex.value = 0;
     await nextTick();
 
-    expect(wrapper.find('.vp-stage__hint').exists()).toBe(false);
+    expect(wrapper.get('.vp-stage__hint').text()).toBe('↔ deslizá para pasar');
     expect(wrapper.find('.vp-stage__slider').exists()).toBe(true);
+
+    state.currentIndex.value = 1;
+    await nextTick();
+
+    expect(wrapper.find('.vp-stage__hint').exists()).toBe(false);
   });
 
   it('removes the cascade hint when the mode changes away from cascade', async () => {
@@ -149,7 +154,7 @@ describe('ViewerStage', () => {
     state.mode.value = 'slider';
     await nextTick();
 
-    expect(wrapper.find('.vp-stage__hint').exists()).toBe(false);
+    expect(wrapper.get('.vp-stage__hint').text()).toBe('↔ deslizá para pasar');
     expect(wrapper.find('.vp-stage__slider').exists()).toBe(true);
   });
 

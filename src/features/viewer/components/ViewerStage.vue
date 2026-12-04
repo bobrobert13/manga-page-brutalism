@@ -255,6 +255,10 @@ function shouldRender(n: number): boolean {
       </figure>
     </div>
 
+    <span v-if="isSlider && cur === 0" class="vp-stage__hint" aria-hidden="true"
+      >↔ deslizá para pasar</span
+    >
+
     <span v-if="isCascade && cur === 0" class="vp-stage__hint" aria-hidden="true"
       >↓ deslizá para leer</span
     >

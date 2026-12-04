@@ -170,6 +170,131 @@ function onOverlayClick(e: MouseEvent) {
             click y swipe. <b>Slider</b>: carrusel horizontal con snap.
           </p>
 
+          <h3 id="vp-onboard-zones-title" class="font-display text-lg mt-4">¿Dónde toco para…?</h3>
+
+          <svg
+            class="vp-onboard__graph vp-onboard__zones"
+            viewBox="0 0 520 240"
+            xmlns="http://www.w3.org/2000/svg"
+            role="img"
+            aria-labelledby="vp-onboard-zones-title"
+          >
+            <rect
+              x="150"
+              y="16"
+              width="220"
+              height="34"
+              fill="var(--color-paper)"
+              stroke="var(--color-ink)"
+              stroke-width="3"
+            />
+            <text
+              x="260"
+              y="38"
+              text-anchor="middle"
+              font-family="Space Mono"
+              font-size="11"
+              fill="var(--color-ink)"
+              letter-spacing="1"
+            >
+              CASCADA · PÁG. · SLIDER ‹ ›
+            </text>
+            <rect
+              x="150"
+              y="50"
+              width="110"
+              height="120"
+              fill="var(--color-red)"
+              stroke="var(--color-ink)"
+              stroke-width="3"
+            />
+            <rect
+              x="260"
+              y="50"
+              width="110"
+              height="120"
+              fill="var(--color-yellow)"
+              stroke="var(--color-ink)"
+              stroke-width="3"
+            />
+            <text
+              x="205"
+              y="115"
+              text-anchor="middle"
+              font-family="Archivo Black,Impact"
+              font-size="14"
+              fill="var(--color-paper)"
+            >
+              ‹ PÁG.
+            </text>
+            <text
+              x="315"
+              y="115"
+              text-anchor="middle"
+              font-family="Archivo Black,Impact"
+              font-size="14"
+              fill="var(--color-ink)"
+            >
+              PÁG. ›
+            </text>
+            <circle
+              cx="260"
+              cy="110"
+              r="30"
+              fill="none"
+              stroke="var(--color-ink)"
+              stroke-width="3"
+              stroke-dasharray="6 5"
+            />
+            <text
+              x="260"
+              y="162"
+              text-anchor="middle"
+              font-family="Space Mono"
+              font-size="10"
+              fill="var(--color-ink)"
+              letter-spacing="2"
+            >
+              ZOOM
+            </text>
+            <rect
+              x="232"
+              y="192"
+              width="56"
+              height="24"
+              fill="var(--color-ink)"
+              stroke="var(--color-ink)"
+              stroke-width="3"
+            />
+            <text
+              x="260"
+              y="209"
+              text-anchor="middle"
+              font-family="Space Mono"
+              font-size="10"
+              fill="var(--color-paper)"
+              letter-spacing="2"
+            >
+              FAB
+            </text>
+          </svg>
+
+          <ul class="text-sm leading-relaxed mt-2 space-y-1 list-disc pl-5">
+            <li>
+              <b>Páginas (modo Página)</b>: tocá la mitad izquierda o derecha de la página para
+              volver o avanzar; también deslizá en horizontal.
+            </li>
+            <li><b>Zoom</b>: doble toque o pellizco sobre la página.</li>
+            <li>
+              <b>Capítulo</b>: usá las flechas ‹ › de la barra superior para el capítulo anterior o
+              siguiente; tocar la página cambia de página, no de capítulo.
+            </li>
+            <li>
+              <b>Cascada</b>: deslizá en vertical. <b>Slider</b>: deslizá en horizontal y soltá para
+              que haga snap.
+            </li>
+          </ul>
+
           <div
             class="font-mono text-[11px] uppercase tracking-[0.14em] leading-relaxed opacity-70 mt-3 space-y-1"
           >

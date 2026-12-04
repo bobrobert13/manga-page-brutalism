@@ -11,7 +11,6 @@ import ViewerIndicator from './ViewerIndicator.vue';
 import ViewerControls from './ViewerControls.vue';
 import ViewerOnboarding from './ViewerOnboarding.vue';
 import ViewerFeedback from './ViewerFeedback.vue';
-import ViewerChapterBar from './ViewerChapterBar.vue';
 
 const props = withDefaults(defineProps<ViewerProps>(), {
   initialMode: VIEWER_CONFIG.defaultMode,
@@ -34,7 +33,7 @@ const pages = generatePages(
 // Stage ref for gestures — ViewerStage exposes { stageElement }
 const stageComp = ref<InstanceType<typeof ViewerStage> | null>(null);
 const stageElement = computed(() => stageComp.value?.stageElement ?? null);
-const _state = useViewerController({
+const state = useViewerController({
   pages,
   initialMode: props.initialMode as ReadingMode,
   storageKey: props.storageKey,
@@ -62,16 +61,13 @@ function onClose() {
     />
 
     <main id="stage" class="vp-stage-wrapper" tabindex="-1">
+      <span class="vp-stage__counter" aria-hidden="true">
+        {{ state.currentIndex.value + 1 }}/{{ state.totalPages.value }}
+      </span>
       <ViewerStage ref="stageComp" />
     </main>
 
     <ViewerIndicator />
-    <ViewerChapterBar
-      :prev-chapter-href="props.prevChapterHref"
-      :next-chapter-href="props.nextChapterHref"
-      :prev-chapter-label="props.prevChapterLabel"
-      :next-chapter-label="props.nextChapterLabel"
-    />
     <ViewerControls />
     <ViewerOnboarding />
     <ViewerFeedback />
@@ -93,5 +89,22 @@ function onClose() {
   flex: 1 1 auto;
   min-height: 0;
   background: var(--color-paper);
+}
+
+.vp-stage__counter {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 5;
+  padding: 4px 10px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border: 3px solid var(--color-ink);
+  box-shadow: 3px 3px 0 0 var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
 }
 </style>

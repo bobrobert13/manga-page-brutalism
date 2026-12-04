@@ -32,6 +32,18 @@ describe('ViewerOnboarding', () => {
     expect(dialog?.textContent).toContain('Tres modos, una sola obra');
   });
 
+  it('explains where to tap for pages, zoom and chapters', async () => {
+    const { state } = setup();
+    state.isOnboardingVisible.value = true;
+    await nextTick();
+
+    const panel = document.body.querySelector('.vp-onboard__panel');
+    expect(panel?.textContent).toContain('mitad izquierda');
+    expect(panel?.textContent).toContain('doble toque');
+    expect(panel?.textContent).toContain('capítulo');
+    expect(document.body.querySelector('.vp-onboard__zones')).not.toBeNull();
+  });
+
   it('dismisses from the action button and overlay background', async () => {
     const { state } = setup();
     state.isOnboardingVisible.value = true;

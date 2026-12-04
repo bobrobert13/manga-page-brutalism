@@ -92,11 +92,11 @@ El lector (`/titulo/[slug]/[chapter]`) es una isla Vue (`MangaViewer`) con tres 
 | `page` | una página con transición | swipe / click de mitades / pinch y doble tap zoom |
 | `slider` | carrusel horizontal con snap | scroll horizontal |
 
-La barra inferior de capítulos (`ViewerChapterBar`) concentra el contador de página y la navegación anterior/siguiente; el header conserva las tabs de modo y los deep-links. El chrome se auto-oculta solo en fullscreen tras `VIEWER_CONFIG.chromeIdleMs`.
+El contador vive como badge sobre el stage (`.vp-stage__counter`); la navegación de capítulos queda en las flechas `‹ ›` del header (enlaces nativos según `prevChapterHref`/`nextChapterHref`). El chrome se auto-oculta solo en fullscreen tras `VIEWER_CONFIG.chromeIdleMs`. El onboarding incluye un tutorial de zonas táctiles (mitades de página, zoom, flechas de capítulo) además de los atajos.
 
 Persistencia: `inkpxl-viewer-<storageKey>-mode` y `-page` en localStorage, más query `?page=` (bidireccional, ver `useViewerPersistence` y `useViewerUrlSync`). Regla: no agregar valores a `READING_MODE` sin migrar `parseStoredMode` y sus tests, o los modos persistidos se perderían en silencio.
 
-La esencia de la referencia se concentra en `cascade`: columna centrada ≤ `cascadeMaxWidthPx`, páginas apiladas a ancho completo en móvil, contador y capítulos en la barra inferior, guía de scroll como hint inicial y auto-hide de chrome en fullscreen. Sin equivalente en la referencia (tabs de modo, auto-scroll, zoom, tema) se conserva el comportamiento propio.
+La esencia de la referencia se concentra en `cascade`: columna centrada ≤ `cascadeMaxWidthPx`, páginas apiladas a ancho completo en móvil, contador sobre el stage, guía de scroll como hint inicial y auto-hide de chrome en fullscreen. Sin equivalente en la referencia (tabs de modo, auto-scroll, zoom, tema) se conserva el comportamiento propio.
 
 Verificación manual del visor: 360/390px sin scroll horizontal, columna ≤ 880px a 1920px, fullscreen con auto-hide tras `chromeIdleMs`, y `?page=N` aterrizando en la página N.
 
