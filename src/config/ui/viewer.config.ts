@@ -24,6 +24,12 @@ export const STORAGE_KEYS = {
 } as const;
 
 /**
+ * The reading mode decides which branch renders, so the server must know it
+ * before the first paint. A cookie is the only store both sides can read.
+ */
+export const VIEWER_MODE_COOKIE = 'inkpxl-viewer-mode';
+
+/**
  * Zoom steps, smallest to largest. `fit` is the baseline that nothing scales,
  * and the two steps around it mean "acercar" and "alejar" are separate actions
  * instead of a single on/off toggle.

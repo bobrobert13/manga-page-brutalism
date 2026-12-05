@@ -5,10 +5,17 @@
  */
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import MangaViewer from '@features/viewer/components/MangaViewer.vue';
-import { HTTP_CONFIG, ROUTES, SITE, VIEWER_CONFIG } from '@/config/index.config';
+import { HTTP_CONFIG, ROUTES, SITE, VIEWER_CONFIG, VIEWER_MODE_COOKIE } from '@/config/index.config';
+import { parseReadingMode } from '@/features/viewer/lib/mode-preference';
 import { useConfiguredCatalogService } from '@/composables/services/catalog';
 
 export const prerender = false;
+
+// The reading mode picks which branch renders, so the server has to know it
+// here: reading it only on the client painted the default mode first and then
+// snapped to the reader's choice after hydration.
+const storedMode = parseReadingMode(Astro.cookies.get(VIEWER_MODE_COOKIE)?.value);
+const initialMode = storedMode ?? VIEWER_CONFIG.defaultMode;
 
 const { slug, chapter } = Astro.params;
 if (!slug || !chapter) return new Response(null, { status: 404 });
@@ -99,7 +106,7 @@ const jsonLd = {
     acronym={manga.acronym}
     userId={userId}
     recentManga={userId ? manga : null}
-    initialMode={VIEWER_CONFIG.defaultMode}
+    initialMode={initialMode}
     storageKey={`${slug}-${chapter}`}
     chapterPosition={idx + 1}
     chapterTotal={chapters.length}

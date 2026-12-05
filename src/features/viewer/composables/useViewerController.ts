@@ -26,7 +26,10 @@ export function useViewerController(options: ViewerControllerOptions): ViewerCon
   const state = useViewerState(options.pages, 0, options.initialMode);
 
   // Restore persisted state first; a valid ?page URL then takes precedence.
-  useViewerPersistence(state, options.storageKey);
+  // `initialMode` is already the reader's stored mode: the route resolved it
+  // server-side from the cookie, so the first paint is correct and there is
+  // nothing left to re-apply here.
+  useViewerPersistence(state, options.storageKey, { serverMode: options.initialMode });
   useViewerUrlSync(state.currentIndex, state.totalPages);
   const autoScroll = useViewerAutoScroll(state, options.stageElement);
   useViewerKeyboard(state, autoScroll);

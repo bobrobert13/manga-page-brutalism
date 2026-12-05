@@ -117,7 +117,17 @@ Hay tres niveles (`VIEWER_ZOOM`: alejado 0.8, ajuste 1, acercado 1.4) expuestos 
 
 La escala se aplica a la **medida del contenido**, no al contenedor: en página y slider al ancho de la página, y en cascada al ancho de la columna. Escalar un contenedor al 100% de ancho no tiene efecto visible, porque el layout vuelve a resolver el ancho contra su padre.
 
-Persistencia: el **modo de lectura es una preferencia global** (`inkpxl-viewer-mode`), así que se conserva al cambiar de capítulo; el **progreso de página es por capítulo** (`inkpxl-viewer-<storageKey>-page`) más query `?page=` (bidireccional, ver `useViewerPersistence` y `useViewerUrlSync`). Un valor `mode` por capítulo de versiones anteriores se lee como fallback si aún no existe la preferencia global. Regla: no agregar valores a `READING_MODE` sin migrar `parseStoredMode` y sus tests, o los modos persistidos se perderían en silencio.
+Persistencia: el **modo de lectura es una preferencia global** y vive en una **cookie** (`inkpxl-viewer-mode`), no en `localStorage`. La razón es de render: el modo decide qué rama del DOM se pinta dentro del stage, así que el servidor tiene que conocerlo antes del primer paint. `localStorage` no existe en el servidor, y leerlo en `onMounted` hacía que la página se sirviera en el modo por defecto y saltara al del lector tras hidratar.
+
+El flujo es:
+
+1. La ruta lee la cookie con `Astro.cookies.get()` y pasa `initialMode` ya resuelto al island.
+2. El island pinta ese modo desde el servidor; no hay nada que re-aplicar al montar.
+3. Al cambiar de modo, el cliente escribe la cookie para que la siguiente petición ya venga bien.
+
+La cookie gana en el mount, de modo que un HTML prefetcheado obsoleto se autocorrige; cuando coinciden no hay repaint. Un valor en la clave previa `inkpxl-viewer-mode` de `localStorage` se migra.
+
+El **progreso de página sigue siendo por capítulo** (`inkpxl-viewer-<storageKey>-page`) más query `?page=` (bidireccional, ver `useViewerPersistence` y `useViewerUrlSync`). Regla: no agregar valores a `READING_MODE` sin migrar `parseReadingMode` y sus tests, o los modos persistidos se perderían en silencio.
 
 ### Tour guiado (`features/viewer/tour/`)
 
