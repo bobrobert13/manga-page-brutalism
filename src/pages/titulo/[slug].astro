@@ -12,6 +12,8 @@ import Breadcrumb from '@ui/navigators/Breadcrumb.astro';
 import StatsGrid from '@features/home/components/StatsGrid.astro';
 import ChapterList from '@features/detail/components/ChapterList.astro';
 import RelatedMangas from '@features/detail/components/RelatedMangas.astro';
+import ShareButton from '@features/detail/components/ShareButton.vue';
+import SaveToListButton from '@features/detail/components/SaveToListButton.vue';
 import { HTTP_CONFIG, ROUTES, SITE } from '@/config/index.config';
 import { useConfiguredCatalogService } from '@/composables/services/catalog';
 import { buildBookGraph, buildBreadcrumbList, mergeGraphs } from '@/features/seo/lib/jsonld';
@@ -57,6 +59,7 @@ const breadcrumbs = [
 ];
 
 const siteUrl = (Astro.site ?? new URL(SITE.url)).toString();
+const listScope = viewerId ?? 'guest';
 const jsonLd = mergeGraphs([
   buildBookGraph({ siteUrl, manga, canonicalPath: ROUTES.title(slug) }),
   buildBreadcrumbList(siteUrl, breadcrumbs),
@@ -115,18 +118,12 @@ const jsonLd = mergeGraphs([
             </button>
           )}
           <div class="flex gap-2">
-            <button
-              type="button"
-              class="flex-1 brutal-border py-3 font-mono text-xs uppercase tracking-[0.15em] bg-paper btn-invert"
-            >
-              + Añadir
-            </button>
-            <button
-              type="button"
-              class="flex-1 brutal-border py-3 font-mono text-xs uppercase tracking-[0.15em] bg-paper btn-invert"
-            >
-              Compartir
-            </button>
+            <SaveToListButton client:visible scope={listScope} slug={slug} />
+            <ShareButton
+              client:visible
+              title={manga.title}
+              url={`${siteUrl}${ROUTES.title(slug)}`}
+            />
           </div>
         </div>
       </div>

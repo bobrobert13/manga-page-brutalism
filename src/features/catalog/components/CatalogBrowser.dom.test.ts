@@ -72,12 +72,18 @@ describe('CatalogBrowser', () => {
     expect(titles).toEqual([...titles].sort((a, b) => b.localeCompare(a)));
   });
 
-  it('renders an empty state and removes pagination when nothing matches', async () => {
+  it('renders an empty state when nothing matches', async () => {
     const wrapper = setup();
 
     await wrapper.get('input[type="search"]').setValue('missing title');
 
     expect(wrapper.text()).toContain('Sin resultados. Probá quitar algún filtro.');
-    expect(wrapper.find('[aria-label="Paginación"]').exists()).toBe(false);
+    expect(wrapper.find('a[href="/titulo/"]').exists()).toBe(false);
+  });
+
+  it('does not render links without a destination', () => {
+    const wrapper = setup();
+
+    expect(wrapper.find('a[href="#"]').exists()).toBe(false);
   });
 });

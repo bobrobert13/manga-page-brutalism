@@ -147,20 +147,5 @@ const statusClasses: Record<Manga['status'], string> = {
     <p v-else class="font-mono text-sm uppercase tracking-[0.18em] opacity-60 text-center py-12">
       Sin resultados. Probá quitar algún filtro.
     </p>
-
-    <!-- Pagination (visual stub) -->
-    <nav
-      v-if="filtered.length > 0"
-      aria-label="Paginación"
-      class="flex items-center justify-center gap-3 mt-8 md:mt-12 font-mono text-xs uppercase tracking-[0.18em]"
-    >
-      <span class="brutal-border px-4 py-2 opacity-30 cursor-not-allowed">← Anterior</span>
-      <span class="brutal-border bg-ink text-paper px-4 py-2">1</span>
-      <a class="brutal-border px-4 py-2 btn-invert" href="#">2</a>
-      <a class="brutal-border px-4 py-2 btn-invert" href="#">3</a>
-      <span class="text-muted px-2">…</span>
-      <a class="brutal-border px-4 py-2 btn-invert" href="#">24</a>
-      <a class="brutal-border px-4 py-2 btn-invert" href="#">Siguiente →</a>
-    </nav>
   </div>
 </template>

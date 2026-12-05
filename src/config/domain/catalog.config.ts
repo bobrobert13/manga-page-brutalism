@@ -44,4 +44,8 @@ export const CATALOG_CONFIG = {
   relatedLimit: 4,
   recentLimit: 4,
   defaultPageSize: 24,
+  readingListLimit: 40,
 } as const;
+
+/** `localStorage` prefix for the saved-titles list, scoped per user. */
+export const READING_LIST_PREFIX = 'inkpxl-reading-list';
