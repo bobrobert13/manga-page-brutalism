@@ -48,6 +48,22 @@
   --color-red: #e63946;
   --color-yellow: #ffb703;
 
+  /* Fixed ink for brand-colored surfaces (red, yellow). `paper`/`ink` flip with
+     the theme, so text on a brand surface must use this token instead. */
+  --color-brand-ink: #0a0a0a;
+
+  /* Accent used as text (links, active nav, kickers). Darker than `red` in
+     light mode so it reaches AA; the override below lightens it for dark. */
+  --color-red-text: #b3261e;
+
+  /* Secondary/informative text on the page canvas (paper). */
+  --color-muted: #504e4b;
+
+  /* Secondary text on a `paper` surface. A `paper` surface flips to near-black
+     in dark mode, so `muted`'s dark value would disappear on it; this token
+     follows the surface, not the theme. */
+  --color-muted-on-paper: #504e4b;
+
   /* Cover art palettes (one per title) */
   --color-cover-one-piece: #c62828;
   --color-cover-berserk: #1a0a0a;
@@ -171,6 +187,11 @@
 [data-theme="dark"] {
   --color-paper: #0e0e0e;
   --color-ink: #ece4d3;
+  --color-red-text: #ff6b74;
+  --color-muted: #a9a498;
+  /* In dark mode a `paper` surface is ink-colored, so secondary text on it is
+     light — the same value as on the canvas. */
+  --color-muted-on-paper: #a9a498;
 
   --color-ink-alpha-04: rgb(236 228 211 / 0.05);
   --color-ink-alpha-06: rgb(236 228 211 / 0.08);
@@ -302,7 +323,8 @@
     border: 3px solid var(--color-ink);
     box-shadow: 6px 6px 0 0 var(--color-red);
     background-color: var(--color-red);
-    color: var(--color-paper);
+    /* Fixed ink: `paper` flips with the theme and drops below AA on red. */
+    color: var(--color-brand-ink);
     transition:
       transform 0.2s ease,
       box-shadow 0.2s ease;
@@ -352,6 +374,11 @@
 
 @utility font-mono {
   font-family: var(--font-mono);
+}
+
+/* Secondary text that sits on a `paper` surface inside a themed block. */
+@utility text-muted-on-paper {
+  color: var(--color-muted-on-paper);
 }
 
 @utility font-jp {

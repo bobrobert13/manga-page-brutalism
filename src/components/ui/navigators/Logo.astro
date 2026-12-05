@@ -15,11 +15,7 @@ interface Props {
 const { href = '/', compact = false, class: className = '' } = Astro.props;
 ---
 
-<a
-  href={href}
-  class:list={['logo-link group flex items-center gap-3', className]}
-  aria-label={`${SITE.name} — Inicio`}
->
+<a href={href} class:list={['logo-link group flex items-center gap-3', className]}>
   <span class="logo-mark" aria-hidden="true">
     <span class="logo-mark__plate"></span>
     <span class="logo-mark__glyph">!</span>
@@ -28,9 +24,11 @@ const { href = '/', compact = false, class: className = '' } = Astro.props;
   {!compact && (
     <span class="flex flex-col leading-none">
       <span class="font-display text-xl tracking-tighter text-ink">{SITE.name}</span>
-      <span class="font-mono text-[10px] uppercase tracking-[0.22em] opacity-60 mt-1">
+      <span class="font-mono text-[10px] uppercase tracking-[0.22em] text-muted mt-1">
         {SITE.volume}
       </span>
     </span>
   )}
+  {compact && <span class="sr-only">{SITE.name}</span>}
+  <span class="sr-only">Inicio</span>
 </a>

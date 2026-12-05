@@ -90,7 +90,7 @@ const props = defineProps<{
 }
 
 .vp-chapters__link--empty {
-  opacity: 0.32;
+  color: var(--color-muted);
   pointer-events: none;
 }
 

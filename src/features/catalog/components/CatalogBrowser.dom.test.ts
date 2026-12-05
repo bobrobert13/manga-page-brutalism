@@ -32,6 +32,14 @@ describe('CatalogBrowser', () => {
     expect(wrapper.text()).toContain(`Mostrando ${MANGAS.length} de ${MANGAS.length} resultados`);
   });
 
+  it('names the search, sort and results region for assistive tech', () => {
+    const wrapper = setup();
+
+    expect(wrapper.get('input[type="search"]').attributes('aria-label')).toBeTruthy();
+    expect(wrapper.get('select').attributes('aria-label')).toBeTruthy();
+    expect(wrapper.find('h2').text().length).toBeGreaterThan(0);
+  });
+
   it('filters visible cards from the search control', async () => {
     const wrapper = setup();
 

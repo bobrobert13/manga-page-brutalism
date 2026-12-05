@@ -100,7 +100,7 @@ function onClose() {
       @close="onClose"
     />
 
-    <main id="stage" class="vp-stage-wrapper" tabindex="-1">
+    <main id="main" class="vp-stage-wrapper" tabindex="-1">
       <ViewerStage ref="stageComp" />
     </main>
 

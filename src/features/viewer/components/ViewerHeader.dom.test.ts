@@ -37,6 +37,14 @@ describe('ViewerHeader', () => {
     expect(wrapper.get('[role="tab"][aria-selected="true"]').text()).toBe('Página');
   });
 
+  it('exposes the title and chapter as the page heading', () => {
+    const { wrapper } = setup();
+    const heading = wrapper.get('h1');
+
+    expect(heading.text()).toContain('BERSERK');
+    expect(heading.text()).toContain('374');
+  });
+
   it('leaves chapter navigation to the dock, not the header', () => {
     const { wrapper } = setup();
 

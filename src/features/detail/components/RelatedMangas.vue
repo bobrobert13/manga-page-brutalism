@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue';
 import { ROUTES } from '@/config/index.config';
 import { useConfiguredCatalogService } from '@/composables/services/catalog';
+import CoverWatermark from '@ui/effects/CoverWatermark.vue';
 import type { Manga } from '@/types/manga';
 
 const props = defineProps<{
@@ -46,13 +47,7 @@ onMounted(async () => {
             class="absolute inset-0 pointer-events-none"
             :class="`pat-${manga.coverPattern}`"
           ></div>
-          <div class="absolute inset-0 grid place-items-center">
-            <span
-              class="font-display text-3xl text-white/20 transition-colors group-hover:text-white/40"
-            >
-              {{ manga.acronym }}
-            </span>
-          </div>
+          <CoverWatermark :text="manga.acronym" />
         </div>
         <div class="p-2">
           <div class="font-display text-xs leading-none truncate">{{ manga.title }}</div>

@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, ref } from 'vue';
 import { useInjectedViewerAutoScroll } from '@/features/viewer/composables/useViewerAutoScroll';
 import { useInjectedViewer } from '@/features/viewer/composables/useViewerState';
-import { TOUR_REPLAY_ARIA, TOUR_REPLAY_LABEL } from '@/features/viewer/tour/tour.constants';
+import { TOUR_REPLAY_LABEL } from '@/features/viewer/tour/tour.constants';
 import {
   AUTO_SCROLL_CONFIG,
   AUTO_SCROLL_MOTION,
@@ -197,7 +197,7 @@ defineExpose({ panelElement });
           type="button"
           class="vp-panel__cell"
           :disabled="!state.isZoomed.value"
-          aria-label="Restablecer zoom"
+          aria-label="Centrar: restablecer zoom"
           @click="state.resetZoom()"
         >
           <span class="vp-panel__glyph" aria-hidden="true">⤢</span>
@@ -211,7 +211,7 @@ defineExpose({ panelElement });
       <button
         type="button"
         class="vp-panel__guide"
-        :aria-label="TOUR_REPLAY_ARIA"
+        :aria-label="`${TOUR_REPLAY_LABEL} · Repetir tour`"
         @click="state.requestTour()"
       >
         {{ TOUR_REPLAY_LABEL }} · Repetir tour

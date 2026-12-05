@@ -14,12 +14,12 @@ interface Props {
 
 const { manga, href = ROUTES.title(manga.slug) } = Astro.props;
 
-const rankColor = manga.rank === 1 ? 'bg-red text-paper' : 'bg-ink text-paper';
+const rankColor = manga.rank === 1 ? 'bg-red text-brand-ink' : 'bg-ink text-paper';
 const rankColorWatchmen = manga.slug === 'watchmen' ? 'bg-ink text-yellow' : null;
 ---
 
 <a href={href} class="trend-card card-hover brutal-border bg-paper overflow-hidden block">
-  <CoverArt manga={manga} acronymSize="text-3xl" title={manga.title} />
+  <CoverArt manga={manga} title={manga.title} />
 
   {manga.rank !== undefined && (
     <span

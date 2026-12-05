@@ -168,7 +168,8 @@ describe('ViewerAutoScrollPanel', () => {
     state.zoom.value = VIEWER_ZOOM.in;
     await nextTick();
 
-    await wrapper.get('[aria-label="Restablecer zoom"]').trigger('click');
+    // The accessible name must include the visible label ("Centrar").
+    await wrapper.get('[aria-label="Centrar: restablecer zoom"]').trigger('click');
 
     expect(state.resetZoom).toHaveBeenCalledOnce();
   });

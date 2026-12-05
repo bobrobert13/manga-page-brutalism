@@ -24,11 +24,11 @@ const { items } = Astro.props;
       return (
         <li class="flex items-center gap-2">
           {item.href && !isLast ? (
-            <a href={item.href} class="transition-colors hover:text-[var(--color-red)]">
+            <a href={item.href} class="transition-colors hover:text-red-text">
               {item.label}
             </a>
           ) : (
-            <span class:list={[isLast && 'opacity-40']} aria-current={isLast ? 'page' : undefined}>
+            <span class:list={[isLast && 'font-bold']} aria-current={isLast ? 'page' : undefined}>
               {item.label}
             </span>
           )}

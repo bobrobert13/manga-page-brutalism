@@ -6,6 +6,7 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import '@fontsource-variable/noto-sans-jp';
 import Marquee from '@ui/effects/Marquee.astro';
+import CoverWatermark from '@ui/effects/CoverWatermark.astro';
 import SiteHeader from '@ui/navigators/SiteHeader.astro';
 import SiteFooter from '@ui/navigators/SiteFooter.astro';
 import Breadcrumb from '@ui/navigators/Breadcrumb.astro';
@@ -80,9 +81,7 @@ const jsonLd = mergeGraphs([
               class:list={['absolute inset-0 pointer-events-none', `pat-${manga.coverPattern}`]}
             ></div>
             <div class="absolute inset-0 grid place-items-center">
-              <div class="font-display text-8xl md:text-9xl text-white/15 leading-none tracking-tighter">
-                {manga.acronym}
-              </div>
+              <CoverWatermark text={manga.acronym} opacity={0.18} />
             </div>
             <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-ink/80 to-transparent p-4 pt-10">
               <span class="font-display text-paper text-2xl md:text-3xl">{manga.title}</span>
@@ -132,13 +131,13 @@ const jsonLd = mergeGraphs([
 
       <div class="col-span-12 md:col-span-8 lg:col-span-9">
         <div class="flex flex-wrap items-center gap-3 mb-4">
-          <span class="brutal-border bg-red text-paper font-mono text-[10px] uppercase tracking-[0.15em] px-3 py-1">
+          <span class="brutal-border bg-red text-brand-ink font-mono text-[10px] uppercase tracking-[0.15em] px-3 py-1">
             {manga.status}
           </span>
           <span class="brutal-border bg-ink text-paper font-mono text-[10px] uppercase tracking-[0.15em] px-3 py-1">
             {manga.type}
           </span>
-          <span class="brutal-border bg-yellow text-ink font-mono text-[10px] uppercase tracking-[0.15em] px-3 py-1">
+          <span class="brutal-border bg-yellow text-brand-ink font-mono text-[10px] uppercase tracking-[0.15em] px-3 py-1">
             {manga.genres[0]}
           </span>
           <span class="font-mono text-[10px] uppercase tracking-[0.2em] opacity-60 ml-1 hidden md:inline">
@@ -157,7 +156,7 @@ const jsonLd = mergeGraphs([
               </span>
             )}
             {manga.titleRomaji && (
-              <span class="font-mono text-xs uppercase tracking-[0.2em] opacity-50">
+              <span class="font-mono text-xs uppercase tracking-[0.2em] text-muted">
                 {manga.titleRomaji}
               </span>
             )}
@@ -166,19 +165,19 @@ const jsonLd = mergeGraphs([
 
         <dl class="flex flex-wrap items-center gap-x-6 gap-y-1 mt-4">
           <div>
-            <dt class="font-mono text-[10px] uppercase tracking-[0.2em] opacity-50">
+            <dt class="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
               Autor / Arte
             </dt>
             <dd class="font-mono text-sm tracking-wider">{manga.author}</dd>
           </div>
           <div>
-            <dt class="font-mono text-[10px] uppercase tracking-[0.2em] opacity-50">
+            <dt class="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
               Publicación original
             </dt>
             <dd class="font-mono text-sm tracking-wider">1989 — presente</dd>
           </div>
           <div>
-            <dt class="font-mono text-[10px] uppercase tracking-[0.2em] opacity-50">Editorial</dt>
+            <dt class="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">Editorial</dt>
             <dd class="font-mono text-sm tracking-wider">Hakusensha · Young Animal</dd>
           </div>
         </dl>

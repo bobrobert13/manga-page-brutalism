@@ -32,4 +32,3 @@ export const TOUR_LABELS: ViewerTourLabels = {
 
 /** Replay entry point shown in the controls stack. */
 export const TOUR_REPLAY_LABEL = 'GUÍA';
-export const TOUR_REPLAY_ARIA = 'Ver el tour guiado de nuevo';

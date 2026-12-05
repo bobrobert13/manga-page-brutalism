@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { CATALOG_SORT_OPTIONS, ROUTES, SERIES_STATUS } from '@/config/index.config';
 import { useCatalogFilters } from '@/features/catalog/composables/useCatalogFilters';
+import CoverWatermark from '@ui/effects/CoverWatermark.vue';
 import type { Genre, Manga } from '@/types/manga';
 
 const props = defineProps<{
@@ -16,9 +17,9 @@ const { query, selectedGenre, sortBy, allGenres, filtered } = useCatalogFilters(
 const patternClass = (key: Manga['coverPattern']) => `pat-${key}`;
 const badgeSize = 'text-[9px] px-2 py-0.5';
 const statusClasses: Record<Manga['status'], string> = {
-  [SERIES_STATUS.ongoing]: 'bg-yellow text-ink',
-  [SERIES_STATUS.completed]: 'bg-yellow text-ink',
-  [SERIES_STATUS.hiatus]: 'bg-red text-paper',
+  [SERIES_STATUS.ongoing]: 'bg-yellow text-brand-ink',
+  [SERIES_STATUS.completed]: 'bg-yellow text-brand-ink',
+  [SERIES_STATUS.hiatus]: 'bg-red text-brand-ink',
 };
 </script>
 
@@ -33,8 +34,10 @@ const statusClasses: Record<Manga['status'], string> = {
           >⌕</span
         >
         <input
+          id="buscar"
           v-model="query"
           type="search"
+          aria-label="Buscar en el catálogo por título, autor o género"
           placeholder="Buscar por título, autor, género…"
           class="w-full brutal-border bg-paper px-9 py-3 font-mono text-sm uppercase tracking-[0.12em] outline-none focus:bg-ink focus:text-paper transition-colors placeholder:text-[color:var(--color-ink-alpha-40)]"
         />
@@ -43,6 +46,7 @@ const statusClasses: Record<Manga['status'], string> = {
         <span class="opacity-60 hidden md:inline">Ordenar:</span>
         <select
           v-model="sortBy"
+          aria-label="Ordenar resultados"
           class="brutal-border bg-paper px-3 py-2 outline-none cursor-pointer"
         >
           <option v-for="opt in CATALOG_SORT_OPTIONS" :key="opt.value" :value="opt.value">
@@ -74,7 +78,7 @@ const statusClasses: Record<Manga['status'], string> = {
       class="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.22em]"
     >
       <span>
-        Mostrando <strong class="text-[var(--color-red)]">{{ filtered.length }}</strong> de
+        Mostrando <strong class="text-red-text">{{ filtered.length }}</strong> de
         {{ initialMangas.length }} resultados
       </span>
       <div class="hidden md:flex items-center gap-2">
@@ -84,6 +88,7 @@ const statusClasses: Record<Manga['status'], string> = {
     </div>
 
     <!-- Card grid -->
+    <h2 class="sr-only">Resultados del catálogo</h2>
     <div
       v-if="filtered.length > 0"
       class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6"
@@ -111,16 +116,11 @@ const statusClasses: Record<Manga['status'], string> = {
             ]"
             >{{ m.status }}</span
           >
-          <div class="absolute inset-0 grid place-items-center">
-            <span
-              class="font-display text-5xl md:text-7xl text-white/20 transition-colors group-hover:text-white/40"
-              >{{ m.acronym }}</span
-            >
-          </div>
+          <CoverWatermark :text="m.acronym" />
         </div>
         <div class="p-3 md:p-4">
           <h3
-            class="font-display text-base md:text-xl leading-tight transition-colors group-hover:text-[var(--color-red)]"
+            class="font-display text-base md:text-xl leading-tight transition-colors group-hover:text-red-text"
           >
             {{ m.title }}
           </h3>
@@ -158,7 +158,7 @@ const statusClasses: Record<Manga['status'], string> = {
       <span class="brutal-border bg-ink text-paper px-4 py-2">1</span>
       <a class="brutal-border px-4 py-2 btn-invert" href="#">2</a>
       <a class="brutal-border px-4 py-2 btn-invert" href="#">3</a>
-      <span class="opacity-40 px-2">…</span>
+      <span class="text-muted px-2">…</span>
       <a class="brutal-border px-4 py-2 btn-invert" href="#">24</a>
       <a class="brutal-border px-4 py-2 btn-invert" href="#">Siguiente →</a>
     </nav>

@@ -15,8 +15,27 @@ const { stat, trim = false } = Astro.props;
 const TONE = {
   ink: 'bg-ink text-paper',
   paper: 'bg-paper text-ink',
-  yellow: 'bg-yellow text-ink',
-  red: 'bg-red text-paper',
+  yellow: 'bg-yellow text-brand-ink',
+  red: 'bg-red text-brand-ink',
+} as const;
+
+// Secondary text has to follow the surface, not the theme: `paper`/`ink` flip,
+// so an opacity class over a flipped surface lands on the wrong side.
+const SECONDARY = {
+  ink: 'opacity-70',
+  paper: 'text-muted-on-paper',
+  // On red/yellow the fixed ink is the only pass; dimming it breaks AA.
+  yellow: 'text-brand-ink',
+  red: 'text-brand-ink',
+} as const;
+
+// Hints follow the same rule: they are informative text, so they cannot rely on
+// a theme-flipping token over a flipping surface.
+const HINT = {
+  ink: 'opacity-70',
+  paper: 'text-muted-on-paper',
+  yellow: 'text-brand-ink',
+  red: 'text-brand-ink',
 } as const;
 ---
 
@@ -28,8 +47,12 @@ const TONE = {
   ]}
 >
   <div class="font-display text-4xl md:text-5xl">{stat.value}</div>
-  <div class="font-mono text-[10px] uppercase tracking-[0.2em] opacity-70 mt-1">{stat.label}</div>
+  <div class:list={['font-mono text-[10px] uppercase tracking-[0.2em] mt-1', SECONDARY[stat.tone]]}>
+    {stat.label}
+  </div>
   {stat.hint && (
-    <div class="font-mono text-[10px] uppercase tracking-[0.15em] opacity-50 mt-1">{stat.hint}</div>
+    <div class:list={['font-mono text-[10px] uppercase tracking-[0.15em] mt-1', HINT[stat.tone]]}>
+      {stat.hint}
+    </div>
   )}
 </div>

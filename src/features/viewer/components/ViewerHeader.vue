@@ -40,6 +40,10 @@ function onTabKeydown(e: KeyboardEvent, idx: number) {
 
 <template>
   <header class="vp-header">
+    <!-- Document heading: the chapter route has no other h1, and the crumb is
+         navigation, not a title. Visually hidden so the chrome stays compact. -->
+    <h1 class="sr-only">{{ props.mangaTitle }} — Cap. {{ props.chapterNumber }}</h1>
+
     <nav class="vp-header__crumb" aria-label="Ruta del capítulo">
       <a class="vp-header__crumb-link" :href="ROUTES.catalog">Biblioteca</a>
       <span class="vp-header__crumb-sep" aria-hidden="true">/</span>

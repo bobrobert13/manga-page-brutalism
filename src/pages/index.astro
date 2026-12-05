@@ -54,7 +54,7 @@ Astro.response.headers.set(
           <!-- LEFT: Headline -->
           <div class="col-span-12 lg:col-span-8 rise d1">
             <div class="flex items-center gap-3 mb-5 flex-wrap">
-              <span class="brutal-border bg-red text-paper font-mono text-[11px] uppercase tracking-[0.22em] px-3 py-1 animate-pulse">
+              <span class="brutal-border bg-red text-brand-ink font-mono text-[11px] uppercase tracking-[0.22em] px-3 py-1 animate-pulse">
                 En vivo
               </span>
               <span class="font-mono text-[11px] uppercase tracking-[0.22em] opacity-60">
@@ -71,13 +71,13 @@ Astro.response.headers.set(
                 que <span class="bg-ink text-paper px-3 inline-block -rotate-1">mueven</span>
               </span>
               <span class="block">
-                al mundo<span class="text-[var(--color-red)]">.</span>
+                al mundo<span class="text-red-text">.</span>
               </span>
             </h1>
 
             <p class="text-base md:text-lg leading-relaxed max-w-xl mt-6 font-medium rise d2">
               La biblioteca definitiva de
-              <span class="bg-yellow px-1 font-bold">mangas japoneses</span> y
+              <span class="bg-yellow px-1 font-bold text-brand-ink">mangas japoneses</span> y
               <span class="bg-ink text-paper px-1 font-bold">cómics americanos</span>. Lee lo nuevo,
               lo clásico y lo que aún no sabes que necesitas.
             </p>
@@ -115,7 +115,7 @@ Astro.response.headers.set(
           <!-- RIGHT: Featured + Trending sidebar -->
           <aside class="col-span-12 lg:col-span-4 flex flex-col gap-4 rise d2">
             <!-- Now reading card -->
-            <div class="brutal-border brutal-shadow bg-yellow p-4">
+            <div class="brutal-border brutal-shadow bg-yellow text-brand-ink p-4">
               <div class="flex items-center justify-between mb-3 font-mono text-[10px] uppercase tracking-[0.22em]">
                 <span class="flex items-center gap-2">
                   <span class="inline-block w-2 h-2 bg-red animate-pulse"></span>
@@ -125,10 +125,10 @@ Astro.response.headers.set(
               </div>
 
               <div class="halftone-red w-full aspect-[3/4] brutal-border mb-3 relative overflow-hidden">
-                <div class="absolute inset-0 grid place-items-center">
-                  <div class="font-display text-7xl text-[var(--color-red)] rotate-[-6deg]">!?</div>
+                <div class="absolute inset-0 grid place-items-center" aria-hidden="true">
+                  <div class="font-display text-7xl text-red-text rotate-[-6deg]">!?</div>
                 </div>
-                <span class="absolute bottom-2 left-2 font-mono text-[9px] uppercase tracking-[0.2em] bg-paper px-2 py-0.5">
+                <span class="absolute bottom-2 left-2 font-mono text-[9px] uppercase tracking-[0.2em] bg-paper text-ink px-2 py-0.5">
                   Cap. 374
                 </span>
               </div>
@@ -162,7 +162,7 @@ Astro.response.headers.set(
                   class="py-2 flex items-center justify-between group"
                 >
                   <div>
-                    <span class="font-display text-sm group-hover:text-[var(--color-red)] transition-colors">
+                    <span class="font-display text-sm group-hover:text-red-text transition-colors">
                       {entry.title}
                     </span>
                     <span class="font-mono text-[9px] uppercase tracking-[0.12em] opacity-60 ml-2">
@@ -172,7 +172,7 @@ Astro.response.headers.set(
                   <span
                     class:list={[
                       'font-mono text-[9px]',
-                      entry.rank === 1 ? 'text-[var(--color-red)]' : 'opacity-50',
+                      entry.rank === 1 ? 'text-red-text' : 'text-muted',
                     ]}
                   >
                     #{entry.rank}

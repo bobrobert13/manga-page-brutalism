@@ -59,6 +59,14 @@ describe('MangaViewer', () => {
     expect(wrapper.findComponent(ViewerFeedback).exists()).toBe(true);
   });
 
+  it('exposes the reader as the main landmark for the skip link', () => {
+    const wrapper = mountViewer();
+    const main = wrapper.get('main');
+
+    expect(main.attributes('id')).toBe('main');
+    expect(main.attributes('tabindex')).toBe('-1');
+  });
+
   it('keeps the artwork clear by moving chapters and settings into the dock', () => {
     const wrapper = mountViewer();
 
