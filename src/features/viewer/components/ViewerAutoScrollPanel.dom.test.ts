@@ -42,7 +42,7 @@ describe('ViewerAutoScrollPanel', () => {
   it('shows the play button when not playing', () => {
     const { wrapper } = setup();
 
-    const btn = wrapper.get('button.vp-auto-panel__play');
+    const btn = wrapper.get('button.vp-panel__play');
     expect(btn.text()).toContain('Iniciar auto-scroll');
     expect(btn.attributes('aria-pressed')).toBe('false');
   });
@@ -51,14 +51,14 @@ describe('ViewerAutoScrollPanel', () => {
     const { wrapper } = setup({ playing: true });
 
     expect(wrapper.text()).toContain('AUTO · ACTIVO');
-    const btn = wrapper.get('button.vp-auto-panel__play');
+    const btn = wrapper.get('button.vp-panel__play');
     expect(btn.text()).toContain('Pausar auto-scroll');
   });
 
   it('disables the play button when canPlay is false', () => {
     const { wrapper } = setup({ canPlay: false });
 
-    const btn = wrapper.get('button.vp-auto-panel__play');
+    const btn = wrapper.get('button.vp-panel__play');
     const disabled = btn.attributes('disabled');
     expect(disabled).toBeDefined();
   });
@@ -66,7 +66,7 @@ describe('ViewerAutoScrollPanel', () => {
   it('toggles auto-scroll on play button click', async () => {
     const { wrapper, autoScroll } = setup();
 
-    await wrapper.get('button.vp-auto-panel__play').trigger('click');
+    await wrapper.get('button.vp-panel__play').trigger('click');
 
     expect(autoScroll.toggle).toHaveBeenCalledOnce();
   });
@@ -83,7 +83,7 @@ describe('ViewerAutoScrollPanel', () => {
     const onClose = vi.fn();
     const { wrapper } = setup({ onClose });
 
-    await wrapper.get('button.vp-auto-panel__close').trigger('click');
+    await wrapper.get('button.vp-panel__close').trigger('click');
 
     expect(onClose).toHaveBeenCalledOnce();
   });
@@ -112,7 +112,7 @@ describe('ViewerAutoScrollPanel', () => {
     autoScroll.prefersReducedMotion.value = true;
     await nextTick();
 
-    expect(wrapper.find('.vp-auto-panel__notice').exists()).toBe(true);
+    expect(wrapper.find('.vp-panel__notice').exists()).toBe(true);
   });
 
   it('changes interval when the slider is adjusted', async () => {
@@ -124,5 +124,29 @@ describe('ViewerAutoScrollPanel', () => {
     await slider.trigger('input');
 
     expect(autoScroll.setIntervalMs).toHaveBeenCalledWith(10_000);
+  });
+
+  it('hosts the view preferences that used to float over the artwork', async () => {
+    const { wrapper, state } = setup();
+
+    await wrapper.get('[aria-label="Zoom: 1×"]').trigger('click');
+    await wrapper.get('[aria-label="Tema: claro"]').trigger('click');
+    await wrapper.get('[aria-label="Pantalla completa"]').trigger('click');
+
+    expect(state.toggleZoom).toHaveBeenCalledOnce();
+    expect(state.toggleTheme).toHaveBeenCalledOnce();
+    expect(state.toggleFullscreen).toHaveBeenCalledOnce();
+    expect(wrapper.get('[aria-label="Zoom: 2×"]').attributes('aria-pressed')).toBe('true');
+    expect(
+      wrapper.get('[aria-label="Salir de pantalla completa"]').attributes('aria-pressed')
+    ).toBe('true');
+  });
+
+  it('replays the tour from the help section', async () => {
+    const { wrapper, state } = setup();
+
+    await wrapper.get('.vp-panel__guide').trigger('click');
+
+    expect(state.requestTour).toHaveBeenCalledOnce();
   });
 });
