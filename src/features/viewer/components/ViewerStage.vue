@@ -21,7 +21,7 @@ const pages = computed(() => state.pages.value);
 const isCascade = computed(() => state.mode.value === READING_MODE.cascade);
 const isPage = computed(() => state.mode.value === READING_MODE.page);
 const isSlider = computed(() => state.mode.value === READING_MODE.slider);
-const isZoom = computed(() => state.isZoomed.value);
+const zoom = computed(() => state.zoom.value);
 const currentPage = computed(() => pages.value[cur.value]);
 const pageTransitionMs = computed(() =>
   autoScroll.effectiveMotion.value === AUTO_SCROLL_MOTION.smooth
@@ -203,10 +203,13 @@ function shouldRender(n: number): boolean {
     class="vp-stage"
     data-tour="stage"
     :class="{
-      'vp-stage--zoom': isZoom,
       'vp-stage--smooth': autoScroll.effectiveMotion.value === AUTO_SCROLL_MOTION.smooth,
     }"
-    :style="{ '--vp-page-transition-ms': pageTransitionMs + 'ms' }"
+    :style="{
+      '--vp-page-transition-ms': pageTransitionMs + 'ms',
+      '--vp-zoom': String(zoom),
+      '--vp-cascade-max': VIEWER_CONFIG.cascadeMaxWidthPx * zoom + 'px',
+    }"
     @pointerdown="onManualScrollIntent"
     @touchstart.passive="onManualScrollIntent"
     @wheel.passive="onManualScrollIntent"
@@ -273,22 +276,9 @@ function shouldRender(n: number): boolean {
 .vp-stage {
   position: relative;
   width: 100%;
-  /* Fills whatever the shell gives it: the dock sets its own height, so this
-     never has to know the header or footer measurements. */
   height: 100%;
   overflow: hidden;
   background: var(--color-paper);
-}
-.vp-stage--zoom .vp-stage__cascade {
-  transform: scale(1.4);
-  transform-origin: top center;
-}
-.vp-stage--zoom .vp-stage__slider .vp-page__slide {
-  width: calc(min(80vw, 600px) * 1.4);
-}
-.vp-stage--zoom .vp-page-frame--page {
-  transform: scale(1.4);
-  transform-origin: center center;
 }
 
 /* Cascade */
@@ -297,6 +287,9 @@ function shouldRender(n: number): boolean {
   flex-direction: column;
   gap: 12px;
   padding: 12px;
+  /* The column is the one element in this mode with a real width constraint, so
+     the scale belongs here: it widens past the container when zooming out. */
+  width: calc(100% * var(--vp-zoom, 1));
   max-width: var(--vp-cascade-max, 880px);
   margin: 0 auto;
   height: 100%;
@@ -334,7 +327,9 @@ function shouldRender(n: number): boolean {
   place-items: center;
 }
 .vp-stage__page .vp-page-frame--page {
-  width: min(92vw, 720px);
+  /* Zoom scales the page box itself: scaling a 100%-wide container is a no-op,
+     because layout re-resolves the width back to its parent. */
+  width: min(calc(92vw * var(--vp-zoom, 1)), calc(720px * var(--vp-zoom, 1)));
   aspect-ratio: 3 / 4;
   max-height: 86vh;
   border: 3px solid var(--color-ink);
@@ -403,7 +398,7 @@ function shouldRender(n: number): boolean {
 .vp-stage__slider .vp-page__slide {
   flex: 0 0 auto;
   scroll-snap-align: center;
-  width: min(80vw, 600px);
+  width: min(calc(80vw * var(--vp-zoom, 1)), calc(600px * var(--vp-zoom, 1)));
   height: calc(100% - 24px);
   border: 3px solid var(--color-ink);
   box-shadow: 6px 6px 0 0 var(--color-ink);

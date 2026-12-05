@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 
 import ViewerStage from '@/features/viewer/components/ViewerStage.vue';
-import { VIEWER_CONFIG, type ReadingMode } from '@/config/index.config';
+import { VIEWER_CONFIG, VIEWER_ZOOM, type ReadingMode } from '@/config/index.config';
 
 import { createViewerStateMock } from '../../../../tests/fixtures/viewerState';
 import { viewerProvide } from '../../../../tests/harness/viewerProvide';
@@ -73,10 +73,23 @@ describe('ViewerStage', () => {
     expect(wrapper.find('.vp-page__wrap').attributes('data-page')).toBe('2');
     expect(wrapper.find('[data-page="2"]').exists()).toBe(true);
 
-    state.isZoomed.value = true;
+    state.zoom.value = VIEWER_ZOOM.in;
     await nextTick();
 
-    expect(wrapper.get('.vp-stage').classes()).toContain('vp-stage--zoom');
+    expect(wrapper.get('.vp-stage').attributes('style')).toContain('--vp-zoom: 1.4');
+  });
+
+  it('scales the whole stage so zoom works the same in every mode', async () => {
+    const { state, wrapper } = mountStage('cascade');
+
+    expect(wrapper.get('.vp-stage').attributes('style')).toContain('--vp-zoom: 1');
+
+    state.zoom.value = VIEWER_ZOOM.out;
+    await nextTick();
+
+    expect(wrapper.get('.vp-stage').attributes('style')).toContain('--vp-zoom: 0.8');
+    // The cascade column widens/narrows with the same scale instead of drifting.
+    expect(wrapper.get('.vp-stage').attributes('style')).toContain('--vp-cascade-max');
   });
 
   it('hydrates cascade pages as they enter the viewport', async () => {

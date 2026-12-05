@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextTick, ref } from 'vue';
-import { AUTO_SCROLL_MOTION } from '@/config/index.config';
+import { AUTO_SCROLL_MOTION, VIEWER_ZOOM } from '@/config/index.config';
 import ViewerAutoScrollPanel from '@/features/viewer/components/ViewerAutoScrollPanel.vue';
 import { createViewerStateMock } from '../../../../tests/fixtures/viewerState';
 import { createViewerAutoScrollMock, viewerProvide } from '../../../../tests/harness/viewerProvide';
@@ -129,17 +129,48 @@ describe('ViewerAutoScrollPanel', () => {
   it('hosts the view preferences that used to float over the artwork', async () => {
     const { wrapper, state } = setup();
 
-    await wrapper.get('[aria-label="Zoom: 1×"]').trigger('click');
     await wrapper.get('[aria-label="Tema: claro"]').trigger('click');
     await wrapper.get('[aria-label="Pantalla completa"]').trigger('click');
 
-    expect(state.toggleZoom).toHaveBeenCalledOnce();
     expect(state.toggleTheme).toHaveBeenCalledOnce();
     expect(state.toggleFullscreen).toHaveBeenCalledOnce();
-    expect(wrapper.get('[aria-label="Zoom: 2×"]').attributes('aria-pressed')).toBe('true');
     expect(
       wrapper.get('[aria-label="Salir de pantalla completa"]').attributes('aria-pressed')
     ).toBe('true');
+  });
+
+  it('lets the reader zoom out as well as in, not just toggle', async () => {
+    const { wrapper, state } = setup();
+
+    await wrapper.get('[aria-label="Alejar"]').trigger('click');
+    expect(state.zoomOut).toHaveBeenCalledOnce();
+
+    await wrapper.get('[aria-label="Acercar"]').trigger('click');
+    expect(state.zoomIn).toHaveBeenCalledOnce();
+  });
+
+  it('disables the zoom step that has nowhere left to go', async () => {
+    const { wrapper, state } = setup();
+    state.zoom.value = VIEWER_ZOOM.out;
+    await nextTick();
+
+    expect(wrapper.get('[aria-label="Alejar"]').attributes('disabled')).toBeDefined();
+    expect(wrapper.get('[aria-label="Acercar"]').attributes('disabled')).toBeUndefined();
+
+    state.zoom.value = VIEWER_ZOOM.in;
+    await nextTick();
+
+    expect(wrapper.get('[aria-label="Acercar"]').attributes('disabled')).toBeDefined();
+  });
+
+  it('resets zoom back to fit', async () => {
+    const { wrapper, state } = setup();
+    state.zoom.value = VIEWER_ZOOM.in;
+    await nextTick();
+
+    await wrapper.get('[aria-label="Restablecer zoom"]').trigger('click');
+
+    expect(state.resetZoom).toHaveBeenCalledOnce();
   });
 
   it('replays the tour from the help section', async () => {

@@ -112,13 +112,13 @@ describe('useViewerAutoScroll', () => {
     const { result, state } = setup();
     result.play();
 
-    state.isZoomed.value = true;
+    state.zoom.value = 2;
     await nextTick();
 
     expect(result.status.value).toBe('paused');
     expect(result.pauseReason.value).toBe('zoom');
 
-    state.isZoomed.value = false;
+    state.zoom.value = 1;
     result.play();
     state.isOnboardingVisible.value = true;
     await nextTick();

@@ -6,6 +6,7 @@ import { TOUR_REPLAY_ARIA, TOUR_REPLAY_LABEL } from '@/features/viewer/tour/tour
 import {
   AUTO_SCROLL_CONFIG,
   AUTO_SCROLL_MOTION,
+  VIEWER_ZOOM,
   type AutoScrollMotion,
 } from '@/config/index.config';
 
@@ -39,6 +40,11 @@ const statusLabel = computed(() => {
 const toggleLabel = computed(() =>
   autoScroll.isPlaying.value ? 'Pausar auto-scroll' : 'Iniciar auto-scroll'
 );
+const zoomLabel = computed(() => {
+  if (state.zoom.value === VIEWER_ZOOM.out) return '−';
+  if (state.zoom.value === VIEWER_ZOOM.in) return '+';
+  return '1:1';
+});
 
 function setIntervalValue(event: Event): void {
   const input = event.target as HTMLInputElement;
@@ -139,19 +145,30 @@ defineExpose({ panelElement });
 
     <fieldset class="vp-panel__section">
       <legend>Vista</legend>
-      <div class="vp-panel__grid">
+      <div class="vp-panel__zoom">
         <button
           type="button"
-          class="vp-panel__cell"
-          :aria-pressed="state.isZoomed.value"
-          :aria-label="'Zoom: ' + (state.isZoomed.value ? '2×' : '1×')"
-          @click="state.toggleZoom()"
+          class="vp-panel__step"
+          aria-label="Alejar"
+          :disabled="state.zoom.value <= VIEWER_ZOOM.out"
+          @click="state.zoomOut()"
         >
-          <span class="vp-panel__glyph" aria-hidden="true">{{
-            state.isZoomed.value ? '1×' : '2×'
-          }}</span>
-          <span class="vp-panel__cell-label">Zoom</span>
+          <span class="vp-panel__glyph" aria-hidden="true">−</span>
+          <span class="vp-panel__cell-label">Alejar</span>
         </button>
+        <output class="vp-panel__zoom-value">{{ zoomLabel }}</output>
+        <button
+          type="button"
+          class="vp-panel__step"
+          aria-label="Acercar"
+          :disabled="state.zoom.value >= VIEWER_ZOOM.in"
+          @click="state.zoomIn()"
+        >
+          <span class="vp-panel__glyph" aria-hidden="true">+</span>
+          <span class="vp-panel__cell-label">Acercar</span>
+        </button>
+      </div>
+      <div class="vp-panel__grid">
         <button
           type="button"
           class="vp-panel__cell"
@@ -175,6 +192,16 @@ defineExpose({ panelElement });
         >
           <span class="vp-panel__glyph" aria-hidden="true">⛶</span>
           <span class="vp-panel__cell-label">Pantalla</span>
+        </button>
+        <button
+          type="button"
+          class="vp-panel__cell"
+          :disabled="!state.isZoomed.value"
+          aria-label="Restablecer zoom"
+          @click="state.resetZoom()"
+        >
+          <span class="vp-panel__glyph" aria-hidden="true">⤢</span>
+          <span class="vp-panel__cell-label">Centrar</span>
         </button>
       </div>
     </fieldset>
@@ -355,6 +382,56 @@ defineExpose({ panelElement });
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
   margin-top: 8px;
+}
+
+/* Zoom is a range, so it reads as one control with two ends, not two toggles. */
+.vp-panel__zoom {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: stretch;
+  margin-top: 8px;
+  border: 3px solid var(--color-ink);
+}
+
+.vp-panel__step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 52px;
+  padding: 6px 4px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.vp-panel__step:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.vp-panel__step:not(:disabled):hover,
+.vp-panel__step:not(:disabled):focus-visible {
+  background: var(--color-ink);
+  color: var(--color-paper);
+  outline: none;
+}
+
+.vp-panel__zoom-value {
+  display: grid;
+  place-items: center;
+  padding: 0 10px;
+  background: var(--color-yellow);
+  color: var(--color-ink);
+  border-left: 3px solid var(--color-ink);
+  border-right: 3px solid var(--color-ink);
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
 }
 
 .vp-panel__cell {
