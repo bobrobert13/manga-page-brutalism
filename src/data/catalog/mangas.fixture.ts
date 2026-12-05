@@ -17,6 +17,10 @@ export const MANGAS = [
     rating: '9.4',
     updatedAt: '2026-07-28T12:00:00.000Z',
     rank: 2,
+    synopsis:
+      'Un joven pirata con un cuerpo de goma persigue el tesoro que convertirá su nombre en leyenda. Aventura, tripulación y libertad en un mar que no perdona.',
+    publisher: 'Shueisha',
+    publishedRange: '1997 — presente',
     format: 'manga',
   },
   {
@@ -35,6 +39,10 @@ export const MANGAS = [
     rating: '9.6',
     updatedAt: '2026-07-31T12:00:00.000Z',
     rank: 1,
+    synopsis:
+      'Un espadachín maldito caza demonios en un mundo medieval despiadado mientras carga con una traición que lo marcó para siempre. Oscuridad, ambición y resistencia.',
+    publisher: 'Hakusensha',
+    publishedRange: '1989 — presente',
     format: 'manga',
   },
   {
@@ -51,6 +59,10 @@ export const MANGAS = [
     rating: '9.3',
     updatedAt: '2026-06-15T12:00:00.000Z',
     rank: 4,
+    synopsis:
+      'Un Bruce Wayne envejecido vuelve a la capa diez años después de retirarse, en una Gotham que se ha vuelto más violenta que él. Una mirada distópica al mito del héroe.',
+    publisher: 'DC Comics',
+    publishedRange: '1986',
     format: 'comic',
   },
   {
@@ -67,6 +79,10 @@ export const MANGAS = [
     rating: '9.1',
     updatedAt: '2026-07-30T12:00:00.000Z',
     rank: 3,
+    synopsis:
+      'Un adolescente endeudado fusiona su cuerpo con un demonio motosierra y entra en una organización de cazadores. Acción bruta, humor negro y pérdida.',
+    publisher: 'Shueisha',
+    publishedRange: '2018 — presente',
     format: 'manga',
   },
   {
@@ -82,6 +98,10 @@ export const MANGAS = [
     volumeCount: 'Vol. 37',
     rating: '9.5',
     updatedAt: '2015-05-21T12:00:00.000Z',
+    synopsis:
+      'La vida de Musashi Miyamoto, contada como un viaje de aprendizaje: la espada como oficio, el duelo como espejo y la paz como destino inalcanzable.',
+    publisher: 'Kodansha',
+    publishedRange: '1998 — 2015',
     format: 'manga',
   },
   {
@@ -97,6 +117,10 @@ export const MANGAS = [
     volumeCount: 'Completo',
     rating: '9.4',
     updatedAt: '1987-10-01T12:00:00.000Z',
+    synopsis:
+      'Un asesinato reúne a héroes retirados en una América alternativa al borde de la guerra nuclear. Una deconstrucción del cómic de superhéroes.',
+    publisher: 'DC Comics',
+    publishedRange: '1986 — 1987',
     format: 'comic',
   },
   {
@@ -113,6 +137,10 @@ export const MANGAS = [
     rating: '9.0',
     updatedAt: '2024-09-30T12:00:00.000Z',
     rank: 5,
+    synopsis:
+      'Un estudiante absorbe un objeto maldito y se suma a una escuela de exorcistas. Combate, maldiciones y duelos con reglas cada vez más crueles.',
+    publisher: 'Shueisha',
+    publishedRange: '2018 — 2024',
     format: 'manga',
   },
   {
@@ -129,6 +157,10 @@ export const MANGAS = [
     rating: '9.2',
     updatedAt: '2026-07-20T12:00:00.000Z',
     rank: 8,
+    synopsis:
+      'Dos fugitivos de bandos enfrentados escapan con su hija por una galaxia en guerra. Fantasía espacial con familia, guerra y supervivencia.',
+    publisher: 'Image Comics',
+    publishedRange: '2012 — presente',
     format: 'comic',
   },
   {
@@ -145,6 +177,10 @@ export const MANGAS = [
     rating: '9.3',
     updatedAt: '2026-07-25T12:00:00.000Z',
     rank: 6,
+    synopsis:
+      'Un exmercenario vikingo busca una tierra sin guerra y un propósito que justifique su vida. Violencia histórica y redención.',
+    publisher: 'Kodansha',
+    publishedRange: '2005 — presente',
     format: 'manga',
   },
   {
@@ -160,6 +196,10 @@ export const MANGAS = [
     volumeCount: 'Vol. 25',
     rating: '9.1',
     updatedAt: '2018-02-14T12:00:00.000Z',
+    synopsis:
+      'Un adolescente descubre que su padre es el superhéroe más poderoso del planeta y que ser un héroe cuesta más de lo que imagina.',
+    publisher: 'Image Comics',
+    publishedRange: '2003 — 2018',
     format: 'comic',
   },
   {
@@ -175,6 +215,10 @@ export const MANGAS = [
     volumeCount: 'Vol. 18',
     rating: '9.5',
     updatedAt: '2001-12-20T12:00:00.000Z',
+    synopsis:
+      'Un neurocirujano salva la vida de un niño que años después resulta ser un asesino. Persecución, culpa y un interrogatorio sobre el mal.',
+    publisher: 'Shogakukan',
+    publishedRange: '1994 — 2001',
     format: 'manga',
   },
   {
@@ -190,6 +234,10 @@ export const MANGAS = [
     volumeCount: 'Vol. 32',
     rating: '8.9',
     updatedAt: '2019-07-03T12:00:00.000Z',
+    synopsis:
+      'Tras el colapso de la civilización, un grupo de supervivientes busca un lugar seguro mientras descubre que el mayor peligro son las personas.',
+    publisher: 'Image Comics',
+    publishedRange: '2003 — 2019',
     format: 'comic',
   },
 ] as const satisfies readonly Manga[];

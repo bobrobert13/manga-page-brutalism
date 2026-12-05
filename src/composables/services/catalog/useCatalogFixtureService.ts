@@ -7,6 +7,7 @@ import { failure, success } from '@/composables/services/shared/service-result';
 import type { Chapter } from '@/types/manga';
 import type { CatalogService } from './catalog-service.contract';
 import { selectFeatured, selectRelated, selectTrending } from './catalog.queries';
+import { buildCatalogSitemapEntries } from './catalog.sitemap';
 
 function getFixtureChapters(slug: string): readonly Chapter[] {
   const pages = CHAPTER_PAGES[slug];
@@ -66,6 +67,9 @@ export function useCatalogFixtureService(): CatalogService {
     },
     async getRelated(manga, limit = CATALOG_CONFIG.relatedLimit) {
       return success(selectRelated(MANGAS, manga, limit));
+    },
+    async getSitemapEntries() {
+      return success(buildCatalogSitemapEntries(MANGAS, CHAPTER_PAGES));
     },
   };
 }

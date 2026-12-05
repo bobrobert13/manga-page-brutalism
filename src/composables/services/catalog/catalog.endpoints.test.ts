@@ -5,6 +5,7 @@ describe('catalog endpoints', () => {
   it('exposes stable collection endpoints', () => {
     expect(CATALOG_ENDPOINTS.mangas).toBe('/mangas');
     expect(CATALOG_ENDPOINTS.genres).toBe('/genres');
+    expect(CATALOG_ENDPOINTS.sitemap).toBe('/sitemap');
   });
 
   it('encodes dynamic path segments', () => {

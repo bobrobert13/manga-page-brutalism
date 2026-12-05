@@ -20,6 +20,8 @@
     "test:coverage": "vitest run --coverage",
     "test:all": "vitest run",
     "test:watch": "vitest",
+    "audit:web": "node scripts/audit-web.mjs",
+    "assets:generate": "node scripts/generate-assets.mjs",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",

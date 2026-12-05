@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw';
 import { BERSERK_CHAPTERS, CHAPTER_PAGES } from '@/data/catalog/chapters.fixture';
 import { GENRES } from '@/data/catalog/genres.fixture';
 import { MANGAS } from '@/data/catalog/mangas.fixture';
+import { buildCatalogSitemapEntries } from '@/composables/services/catalog/catalog.sitemap';
 import type { Chapter } from '@/types/manga';
 
 export const CATALOG_API_URL = 'https://catalog.test';
@@ -35,4 +36,7 @@ export const catalogHandlers = [
       ? new HttpResponse(null, { status: 404 })
       : HttpResponse.json({ pageCount: count });
   }),
+  http.get(`${CATALOG_API_URL}/sitemap`, () =>
+    HttpResponse.json(buildCatalogSitemapEntries(MANGAS, CHAPTER_PAGES))
+  ),
 ];

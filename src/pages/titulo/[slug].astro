@@ -12,9 +12,10 @@ import Breadcrumb from '@ui/navigators/Breadcrumb.astro';
 import StatsGrid from '@features/home/components/StatsGrid.astro';
 import ChapterList from '@features/detail/components/ChapterList.astro';
 import RelatedMangas from '@features/detail/components/RelatedMangas.vue';
-import { HTTP_CONFIG, ROUTES } from '@/config/index.config';
+import { HTTP_CONFIG, ROUTES, SITE } from '@/config/index.config';
 import { useConfiguredCatalogService } from '@/composables/services/catalog';
 import { useMarketingContent } from '@/composables/services/marketing/useMarketingContent';
+import { buildBookGraph, buildBreadcrumbList, mergeGraphs } from '@/features/seo/lib/jsonld';
 
 export const prerender = false;
 
@@ -38,17 +39,32 @@ if (!chaptersResult.ok) {
 const chapters = chaptersResult.data;
 const { detailStats } = useMarketingContent();
 const latestChapter = chapters[0]?.number ?? '—';
-Astro.response.headers.set('Cache-Control', HTTP_CONFIG.cacheControl.publicCatalog);
+
+// The header renders a signed-in UserButton, so a personalized response must
+// never be cached publicly.
+const viewerId = typeof Astro.locals.auth === 'function' ? Astro.locals.auth().userId : null;
+Astro.response.headers.set(
+  'Cache-Control',
+  viewerId ? HTTP_CONFIG.cacheControl.private : HTTP_CONFIG.cacheControl.publicCatalog
+);
 const breadcrumbs = [
   { label: 'Inicio', href: ROUTES.home },
   { label: 'Catálogo', href: ROUTES.catalog },
   { label: manga.title },
 ];
+
+const siteUrl = (Astro.site ?? new URL(SITE.url)).toString();
+const jsonLd = mergeGraphs([
+  buildBookGraph({ siteUrl, manga, canonicalPath: ROUTES.title(slug) }),
+  buildBreadcrumbList(siteUrl, breadcrumbs),
+]);
 ---
 
 <BaseLayout
-  title={`${manga.title} — Detalle`}
+  title={`${manga.title} — ${manga.type.toLowerCase()} de ${manga.author}`}
   description={`Lee ${manga.title} de ${manga.author} en INK/PXL. ${manga.volumeCount}, calificación ${manga.rating}.`}
+  ogImage={ROUTES.ogImage(manga.slug)}
+  jsonLd={jsonLd}
 >
   <Marquee />
   <SiteHeader active="biblioteca" />

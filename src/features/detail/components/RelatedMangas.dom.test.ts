@@ -23,6 +23,7 @@ function createMockService(related = [] as readonly Manga[]): CatalogService {
     getChapterPageCount: vi.fn(),
     getFeatured: vi.fn(),
     getTrending: vi.fn(),
+    getSitemapEntries: vi.fn(),
   };
 }
 

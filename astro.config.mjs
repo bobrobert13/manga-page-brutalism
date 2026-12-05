@@ -1,5 +1,6 @@
 // @ts-check
 import { defineConfig, envField } from 'astro/config';
+import { loadEnv } from 'vite';
 import vue from '@astrojs/vue';
 import tailwindcss from '@tailwindcss/vite';
 import node from '@astrojs/node';
@@ -8,8 +9,13 @@ import { AUTH_CONFIG } from './src/config/domain/auth.config.ts';
 import { HTTP_CONFIG } from './src/config/domain/http.config.ts';
 import { SITE } from './src/config/ui/site.config.ts';
 
+// Only PUBLIC_* reaches the config: loading every key would pull server secrets
+// (CLERK_SECRET_KEY) into the build process without need.
+const { PUBLIC_SITE_URL } = loadEnv(process.env.NODE_ENV ?? 'development', process.cwd(), 'PUBLIC_');
+const siteUrl = PUBLIC_SITE_URL || SITE.url;
+
 export default defineConfig({
-  site: SITE.url,
+  site: siteUrl,
   integrations: [
     vue(),
     clerk({

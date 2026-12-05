@@ -18,6 +18,7 @@ const manga = (slug: string): Manga => ({
   type: 'Manga',
   status: 'En curso',
   genres: ['Seinen'],
+  synopsis: 'Sinopsis de prueba.',
   coverColor: '#111111',
   coverPattern: 'dots',
   volumeCount: 'Vol. 1',

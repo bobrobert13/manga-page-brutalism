@@ -45,3 +45,12 @@ docs/prototype/
 
 # clerk configuration (can include secrets)
 /.clerk/
+
+# audit artifacts (local Lighthouse runs)
+.audit-tmp/
+
+# local preview log
+.preview.log
+
+# design review artifacts (local-only)
+.impeccable/
