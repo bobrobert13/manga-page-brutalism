@@ -94,6 +94,7 @@ function onClose() {
   <div class="vp-shell">
     <ViewerHeader
       :manga-title="props.mangaTitle"
+      :manga-slug="props.mangaSlug"
       :chapter-title="props.chapterTitle"
       :chapter-number="props.chapterNumber"
       @close="onClose"
@@ -109,6 +110,7 @@ function onClose() {
         :next-chapter-href="props.nextChapterHref"
         :prev-chapter-label="props.prevChapterLabel"
         :next-chapter-label="props.nextChapterLabel"
+        :compact="state.mode.value !== 'cascade'"
       />
 
       <div class="vp-dock__bar">

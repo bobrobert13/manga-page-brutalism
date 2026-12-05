@@ -14,6 +14,7 @@ describe('ViewerHeader', () => {
       attachTo: document.body,
       props: {
         mangaTitle: 'BERSERK',
+        mangaSlug: 'berserk',
         chapterTitle: 'El fin de un viaje',
         chapterNumber: 374,
         ...(onClose ? { onClose } : {}),
@@ -42,6 +43,22 @@ describe('ViewerHeader', () => {
     expect(wrapper.find('[data-tour="chapter"]').exists()).toBe(false);
     expect(wrapper.find('[title="Capítulo anterior"]').exists()).toBe(false);
     expect(wrapper.find('[title="Capítulo siguiente"]').exists()).toBe(false);
+  });
+
+  it('links back to the library and to the manga detail', () => {
+    const { wrapper } = setup();
+
+    expect(wrapper.get('[aria-label="Ruta del capítulo"]').text()).toContain('Biblioteca');
+    expect(wrapper.get('a[href="/catalogo"]').text()).toBe('Biblioteca');
+    expect(wrapper.get('a[href="/titulo/berserk"]').text()).toBe('BERSERK');
+  });
+
+  it('marks the current chapter as the end of the trail', () => {
+    const { wrapper } = setup();
+
+    const current = wrapper.get('[aria-current="page"]');
+    expect(current.text()).toContain('374');
+    expect(current.attributes('href')).toBeUndefined();
   });
 
   it('changes mode and reports feedback from a tab click', async () => {

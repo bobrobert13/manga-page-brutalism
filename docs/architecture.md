@@ -100,14 +100,24 @@ El visor separa **estructura** de **preferencias** para que el arte nunca quede 
 
 | Banda | Contenido | Por qué |
 |---|---|---|
-| Header | Tabs de modo + Cerrar | Cambia *qué* se lee |
+| Header | Breadcrumb navegable, tabs de modo, Cerrar | Salir y cambiar *qué* se lee |
 | Stage | Solo el arte | Nada flotante encima |
 | Dock, fila 1 | Capítulo anterior / siguiente, etiquetados | Estructura, alcanzable con el pulgar |
 | Dock, fila 2 | Navegación de página + botón `Ajustes` | Tarea de lectura + preferencias |
 
+El breadcrumb del header es navegable: `Biblioteca` vuelve al catálogo, el título del manga vuelve a su ficha, y el capítulo actual es el final del rastro (`aria-current="page"`, sin enlace). En pantallas < 768px ocupa su propia fila en lugar de ocultarse, porque era la única vía de vuelta.
+
 Los cinco botones flotantes anteriores (AUTO, zoom, tema, pantalla, guía) se consolidaron en un único botón que abre `ViewerAutoScrollPanel`, ahora **panel de ajustes** con tres secciones: reproducción, vista y ayuda. En cascada no hay flechas de página —el gesto es scroll— así que la barra muestra un readout `n/total` con progreso en vez de quedar vacía.
 
-Persistencia: `inkpxl-viewer-<storageKey>-mode` y `-page` en localStorage, más query `?page=` (bidireccional, ver `useViewerPersistence` y `useViewerUrlSync`). Regla: no agregar valores a `READING_MODE` sin migrar `parseStoredMode` y sus tests, o los modos persistidos se perderían en silencio.
+La fila de capítulos **cede altura según el modo** (`--vp-chapter-row`): en cascada mide 44px porque es la navegación principal; en página y slider baja a 38px y se compacta, porque ahí el objetivo táctil son las páginas.
+
+### Zoom
+
+Hay tres niveles (`VIEWER_ZOOM`: alejado 0.8, ajuste 1, acercado 1.4) expuestos como `zoom` en el estado, no como booleano. El panel ofrece `Alejar` y `Acercar` por separado más `Centrar` para volver a 1:1; el doble toque y el pinch siguen usando `toggleZoom`, que alterna entre ajuste y acercado.
+
+La escala se aplica a la **medida del contenido**, no al contenedor: en página y slider al ancho de la página, y en cascada al ancho de la columna. Escalar un contenedor al 100% de ancho no tiene efecto visible, porque el layout vuelve a resolver el ancho contra su padre.
+
+Persistencia: el **modo de lectura es una preferencia global** (`inkpxl-viewer-mode`), así que se conserva al cambiar de capítulo; el **progreso de página es por capítulo** (`inkpxl-viewer-<storageKey>-page`) más query `?page=` (bidireccional, ver `useViewerPersistence` y `useViewerUrlSync`). Un valor `mode` por capítulo de versiones anteriores se lee como fallback si aún no existe la preferencia global. Regla: no agregar valores a `READING_MODE` sin migrar `parseStoredMode` y sus tests, o los modos persistidos se perderían en silencio.
 
 ### Tour guiado (`features/viewer/tour/`)
 

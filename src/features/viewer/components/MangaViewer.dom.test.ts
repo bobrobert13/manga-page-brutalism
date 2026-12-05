@@ -25,6 +25,7 @@ vi.mock('@/features/viewer/tour/tour.driver', () => ({
 
 const PROPS = {
   mangaTitle: 'Berserk',
+  mangaSlug: 'berserk',
   chapterTitle: 'El espadachín negro',
   chapterNumber: 1,
   totalPages: 3,
@@ -66,6 +67,14 @@ describe('MangaViewer', () => {
     // The floating chrome that used to cover the stage is gone.
     expect(wrapper.find('.vp-fab').exists()).toBe(false);
     expect(wrapper.find('.vp-stage__counter').exists()).toBe(false);
+  });
+
+  it('keeps the chapter row reachable in the dock on every mount', () => {
+    const wrapper = mountViewer();
+
+    // Cascade is the default mode; the compact trade-off is covered by the
+    // chapter-nav component's own test, where the prop is directly observable.
+    expect(wrapper.findComponent(ViewerChapterNav).exists()).toBe(true);
   });
 
   it('no longer mounts a blocking onboarding modal', () => {

@@ -4,11 +4,21 @@ const props = defineProps<{
   nextChapterHref?: string | null;
   prevChapterLabel?: string | null;
   nextChapterLabel?: string | null;
+  /**
+   * In page and slider modes the page controls are what the reader touches, so
+   * the chapter row gives up room instead of competing with them.
+   */
+  compact?: boolean;
 }>();
 </script>
 
 <template>
-  <nav class="vp-chapters" aria-label="Navegación entre capítulos" data-tour="chapter">
+  <nav
+    class="vp-chapters"
+    :class="{ 'vp-chapters--compact': props.compact }"
+    aria-label="Navegación entre capítulos"
+    data-tour="chapter"
+  >
     <a
       v-if="props.prevChapterHref"
       :href="props.prevChapterHref"
@@ -60,7 +70,7 @@ const props = defineProps<{
   justify-content: flex-start;
   gap: 8px;
   min-width: 0;
-  min-height: 44px;
+  min-height: var(--vp-chapter-row, 44px);
   padding: 0 14px;
   color: var(--color-ink);
   text-decoration: none;
@@ -95,6 +105,17 @@ const props = defineProps<{
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Page and slider modes own the touch target there, so this row stays a thin
+   context strip: still tappable, no longer taking half the dock. */
+.vp-chapters--compact .vp-chapters__link {
+  min-height: 38px;
+  padding: 0 12px;
+}
+
+.vp-chapters--compact .vp-chapters__arrow {
+  font-size: 16px;
 }
 
 @media (min-width: 480px) {

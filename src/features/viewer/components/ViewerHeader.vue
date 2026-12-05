@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { useInjectedViewer } from '@/features/viewer/composables/useViewerState';
-import { READING_MODE, type ReadingMode } from '@/config/index.config';
+import { READING_MODE, ROUTES, type ReadingMode } from '@/config/index.config';
 
 const props = defineProps<{
   mangaTitle: string;
+  mangaSlug: string;
   chapterTitle: string;
   chapterNumber: number;
 }>();
@@ -40,10 +41,18 @@ function onTabKeydown(e: KeyboardEvent, idx: number) {
 <template>
   <header class="vp-header">
     <nav class="vp-header__crumb" aria-label="Ruta del capítulo">
-      <span>Inicio / </span>
-      <b>{{ props.mangaTitle }}</b>
-      <span> / Cap. </span>
-      <span>{{ props.chapterNumber }}</span>
+      <a class="vp-header__crumb-link" :href="ROUTES.catalog">Biblioteca</a>
+      <span class="vp-header__crumb-sep" aria-hidden="true">/</span>
+      <a
+        class="vp-header__crumb-link vp-header__crumb-link--title"
+        :href="ROUTES.title(props.mangaSlug)"
+      >
+        {{ props.mangaTitle }}
+      </a>
+      <span class="vp-header__crumb-sep" aria-hidden="true">/</span>
+      <span class="vp-header__crumb-current" aria-current="page">
+        Cap. {{ props.chapterNumber }}
+      </span>
     </nav>
 
     <div class="vp-header__tabs" role="tablist" aria-label="Modo de lectura" data-tour="modes">
@@ -83,7 +92,8 @@ function onTabKeydown(e: KeyboardEvent, idx: number) {
   align-items: center;
   gap: 12px;
   padding: 8px 12px;
-  min-height: 56px;
+  /* Height is content-driven: the crumb wraps to its own row on small screens,
+     and a fixed min-height left it overlapping the artwork. */
   background: var(--color-paper);
   border-bottom: 3px solid var(--color-ink);
   transition:
@@ -92,20 +102,54 @@ function onTabKeydown(e: KeyboardEvent, idx: number) {
 }
 
 .vp-header__crumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-family: var(--font-mono);
   font-size: 11px;
   text-transform: uppercase;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.12em;
   color: var(--color-ink);
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
+  white-space: nowrap;
+}
+
+.vp-header__crumb-link,
+.vp-header__crumb-current {
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.vp-header__crumb b {
+
+.vp-header__crumb-link {
+  color: var(--color-ink);
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+
+.vp-header__crumb-link--title {
   font-family: var(--font-display);
-  letter-spacing: -0.02em;
+  font-size: 12px;
+  letter-spacing: -0.01em;
+  flex: 0 1 auto;
+}
+
+.vp-header__crumb-link:hover,
+.vp-header__crumb-link:focus-visible {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+.vp-header__crumb-sep {
+  opacity: 0.4;
+  flex: 0 0 auto;
+}
+
+.vp-header__crumb-current {
+  flex: 0 0 auto;
+  opacity: 0.75;
 }
 
 .vp-header__tabs {
@@ -168,13 +212,39 @@ function onTabKeydown(e: KeyboardEvent, idx: number) {
   color: var(--color-paper);
 }
 
-@media (max-width: 479px) {
+@media (max-width: 767px) {
   .vp-header {
+    flex-wrap: wrap;
     padding: 6px 8px;
-    gap: 8px;
+    gap: 6px;
   }
+
+  /* The breadcrumb earns its own row on small screens: it is the only way back
+     to the library and to the title, so hiding it removed navigation entirely. */
   .vp-header__crumb {
-    display: none;
+    order: 2;
+    flex: 1 0 100%;
+    padding: 0 2px 2px;
+    font-size: 10px;
+  }
+
+  .vp-header__crumb-link--title {
+    font-size: 11px;
+  }
+
+  .vp-header__tabs {
+    order: 1;
+    flex: 1 1 auto;
+  }
+
+  .vp-header__close {
+    order: 1;
+  }
+}
+
+@media (min-width: 480px) and (max-width: 767px) {
+  .vp-header {
+    padding: 8px 12px;
   }
 }
 

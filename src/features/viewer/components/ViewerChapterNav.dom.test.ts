@@ -13,7 +13,8 @@ describe('ViewerChapterNav', () => {
       nextChapterHref?: string | null;
       prevChapterLabel?: string | null;
       nextChapterLabel?: string | null;
-    } = {}
+    } = {},
+    compact = false
   ) {
     const state = createViewerStateMock();
     const wrapper = mount(ViewerChapterNav, {
@@ -22,6 +23,7 @@ describe('ViewerChapterNav', () => {
         nextChapterHref: '/titulo/berserk/375',
         prevChapterLabel: 'Cap. 373',
         nextChapterLabel: 'Cap. 375',
+        compact,
         ...props,
       },
       global: { provide: viewerProvide(state) },
@@ -60,5 +62,13 @@ describe('ViewerChapterNav', () => {
     const empty = wrapper.get('.vp-chapters__link--empty');
     expect(empty.text()).toContain('Sin anterior');
     expect(wrapper.findAll('.vp-chapters__link')).toHaveLength(2);
+  });
+
+  it('gives up height in the modes where pages, not chapters, are the target', () => {
+    const full = setup();
+    const compact = setup({}, true);
+
+    expect(full.wrapper.get('.vp-chapters').classes()).not.toContain('vp-chapters--compact');
+    expect(compact.wrapper.get('.vp-chapters').classes()).toContain('vp-chapters--compact');
   });
 });
