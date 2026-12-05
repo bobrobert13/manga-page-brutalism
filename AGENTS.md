@@ -31,6 +31,7 @@ src/
 ├── features/               ← feature folders (components + composables + lib)
 │   ├── catalog/            ← CatalogBrowser, MangaCard, GenreChip, filters
 │   ├── viewer/             ← MangaViewer, Viewer*, useViewer*, scroll-animation
+│   │   └── tour/           ← guided tour: steps, plan, anchors, driver adapter
 │   ├── detail/             ← ChapterList, CoverArt, RelatedMangas
 │   ├── home/               ← TrendingStrip, StatsGrid, FinalCTA
 │   └── auth/               ← AuthCard, AuthSidePanel, clerk-appearance

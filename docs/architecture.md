@@ -92,13 +92,37 @@ El lector (`/titulo/[slug]/[chapter]`) es una isla Vue (`MangaViewer`) con tres 
 | `page` | una página con transición | swipe / click de mitades / pinch y doble tap zoom |
 | `slider` | carrusel horizontal con snap | scroll horizontal |
 
-El contador vive como badge sobre el stage (`.vp-stage__counter`); la navegación de capítulos queda en las flechas `‹ ›` del header (enlaces nativos según `prevChapterHref`/`nextChapterHref`). El chrome se auto-oculta solo en fullscreen tras `VIEWER_CONFIG.chromeIdleMs`. El onboarding incluye un tutorial de zonas táctiles (mitades de página, zoom, flechas de capítulo) además de los atajos.
+El contador vive como badge sobre el stage (`.vp-stage__counter`); la navegación de capítulos queda en las flechas `‹ ›` del header (enlaces nativos según `prevChapterHref`/`nextChapterHref`). El chrome se auto-oculta solo en fullscreen tras `VIEWER_CONFIG.chromeIdleMs`.
 
 Persistencia: `inkpxl-viewer-<storageKey>-mode` y `-page` en localStorage, más query `?page=` (bidireccional, ver `useViewerPersistence` y `useViewerUrlSync`). Regla: no agregar valores a `READING_MODE` sin migrar `parseStoredMode` y sus tests, o los modos persistidos se perderían en silencio.
 
+### Tour guiado (`features/viewer/tour/`)
+
+El primer uso se explica con un tour de Driver.js, no con un modal. La capa de dominio es independiente del vendor:
+
+| Archivo | Rol |
+|---|---|
+| `tour.types.ts` | Contratos: pasos, plan resuelto, copia, etiquetas |
+| `tour.steps.ts` | El tour **como datos**: ancla, modo aplicado, placement y copy |
+| `tour.plan.ts` | Resolución pura: filtra anclas ausentes, elige placement por ancho |
+| `tour.anchors.ts` | Contrato `data-tour="<id>"`; un ancla ausente elimina su paso |
+| `tour.storage.ts` (+ `tour.version.ts`) | Flag "visto" versionado; subir `TOUR_VERSION` re-pregunta |
+| `tour.activity.ts` | Marca `html[data-viewer-tour="active"]` mientras corre |
+| `tour.driver.ts` | **Único** módulo que importa Driver.js, detrás del port `ViewerTourEngine` |
+| `useViewerTour.ts` | Coreografía: cuándo corre, aplica el modo real, restaura y persiste |
+
+Reglas del tour:
+
+- Cada paso de modo **cambia el modo real** del visor, para que el lector vea el gesto verdadero en vez de un diagrama.
+- Al salir (completar, saltar, Escape) se restaura el modo previo; el tour nunca deja al lector en otro modo.
+- Los modos que el tour demuestra **no se persisten** (`useViewerPersistence` los ignora mientras `isTourActive()`), porque son demostración, no elección.
+- Mientras corre, el tour es dueño del teclado: `useViewerKeyboard` no procesa atajos detrás del overlay.
+- El tour pausa el auto-scroll y es reversible siempre: `Saltar tour` está en cada paso, nunca es un `×` escondido.
+- Replay: botón `GUÍA` en el stack de controles y atajo `?`. El copy de capítulos sale de `chapterPosition`/`chapterTotal`, que la ruta Astro calcula.
+
 La esencia de la referencia se concentra en `cascade`: columna centrada ≤ `cascadeMaxWidthPx`, páginas apiladas a ancho completo en móvil, contador sobre el stage, guía de scroll como hint inicial y auto-hide de chrome en fullscreen. Sin equivalente en la referencia (tabs de modo, auto-scroll, zoom, tema) se conserva el comportamiento propio.
 
-Verificación manual del visor: 360/390px sin scroll horizontal, columna ≤ 880px a 1920px, fullscreen con auto-hide tras `chromeIdleMs`, y `?page=N` aterrizando en la página N.
+Verificación manual del visor: 360/390px sin scroll horizontal, columna ≤ 880px a 1920px, fullscreen con auto-hide tras `chromeIdleMs`, y `?page=N` aterrizando en la página N. En el tour: los 7 pasos a 390px y 1440px, `Saltar tour` visible, y que el modo previo vuelva al salir.
 
 
 
