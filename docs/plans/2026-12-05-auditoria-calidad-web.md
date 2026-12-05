@@ -1,6 +1,8 @@
 # Auditoría de calidad web — INK/PXL
 
-**Fecha:** 2026-12-05 · **Rama:** `feat/viewer-cascade-reference` · **Build:** `astro build` OK (`output: server`, adapter Node standalone)
+**Fecha:** 2026-12-05 · **Rama de ejecución:** `feat/web-quality-baseline` · **Build:** `astro build` OK (`output: server`, adapter Node standalone)
+
+**Estado:** ejecutada el 2026-12-05. Ver §9 para resultados medidos después de las correcciones.
 
 **Objetivo:** base de calidad para indexación y posicionamiento **antes** de que el sitio crezca y conecte backends. Este documento separa lo **medido** de lo **inferido**, y aterriza un plan por fases con criterios de aceptación.
 
@@ -318,5 +320,40 @@ npx lighthouse http://localhost:4323/            --output=json --output-path=.au
 | 12 | P3 | PWA/manifest/apple-touch-icon | 0.25 d | Instalabilidad |
 
 ---
+
+## 9. Resultado de la ejecución (2026-12-05)
+
+Rama `feat/web-quality-baseline`, 7 commits. Medición final con `npm run audit:web` sobre `astro build` + `astro preview` (móvil, tema oscuro por defecto del perfil headless).
+
+| Ruta | Performance | Accessibility | Best Practices | SEO |
+|---|---|---|---|---|
+| `/` | 83 → **86** | 89 → **100** | 73 → 77 | 100 |
+| `/catalogo` | 80 → **93** | 87 → **100** | 73 → 77 | 100 |
+| `/titulo/berserk` | 87 → **95** | 91 → **100** | 73 → 77 | 100 |
+| `/titulo/berserk/374` | 75 → **76** | 95 → **100** | 73 → 77 | 100 |
+| `/login` | 95 | 95 → **100** | 73 | 63 (noindex intencional) |
+
+Accesibilidad verificada también en **tema claro**: 100 en las cinco rutas.
+
+**Qué se corrigió**
+
+- `robots.txt` y `sitemap.xml` (70 URLs) generados desde el catálogo con contrato `getSitemapEntries` en fixture y HTTP.
+- `PUBLIC_SITE_URL` alimenta `site`; canonical solo en páginas indexables; OG y JSON-LD absolutos; `og:locale` `es_LA`; tema claro/oscuro en `theme-color`.
+- Títulos con valor de búsqueda, sin sufijo duplicado.
+- Contenido por título: sinopsis, editorial y año desde el fixture; stats del detalle derivadas.
+- Tokens de color accesibles (`brand-ink`, `red-text`, `muted`, `muted-on-paper`) con test que lee el CSS real.
+- Semántica: chips con `aria-current`, nombres accesibles por texto visible, labels en buscador/orden, un solo `h1` en auth, `h1` y `main#main` en el visor, skip link funcional.
+- Entrega: fuera Noto Sans JP (97.8 KB CSS + 5.5 MB de fuente que nunca se aplicaba), CSS del tour scopeado al visor, relacionados SSR (−69 KB de JS), favicon y OG en PNG reales.
+
+**Qué queda pendiente (fuera de esta ejecución)**
+
+| Pendiente | Por qué |
+|---|---|
+| Best Practices 77 | Solo fallan cookies de terceros de Clerk; se resuelven con `proxyUrl` y claves de producción, no en código |
+| LCP del visor 5.1 s | El SVG de página se genera en cliente tras hidratar; el LCP es una `<text>` dentro de ese SVG. Requiere render de página en servidor |
+| OG PNG por título | Requiere incrustar fuentes en el servidor; se hará con backend |
+| CSP/HSTS/cabeceras | Debe ir en report-only primero; Clerk inyecta scripts inline tras el SSR |
+| `readlist`/`cuenta` para anónimos | La lista es local por alcance de esta ejecución; con backend pasa a cuenta |
+| Cifras editoriales del home | Marcadas `data-demo`; se alimentan del backend cuando exista |
 
 *Generado con evidencia de ejecución real (Lighthouse 13.6.0 sobre build de producción local). Los artefactos de medición están en `.audit-tmp/` (no commiteado).*
