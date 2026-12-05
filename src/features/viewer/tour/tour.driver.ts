@@ -8,6 +8,7 @@
  */
 import { driver, type Config, type Driver, type DriveStep } from 'driver.js';
 import 'driver.js/dist/driver.css';
+import '@/styles/viewer-tour.css';
 import { TOUR_LABELS, TOUR_TIMING } from './tour.constants';
 import type { ViewerTourExitReason, ViewerTourPlanItem } from './tour.types';
 

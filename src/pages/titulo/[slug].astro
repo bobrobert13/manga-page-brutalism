@@ -4,7 +4,6 @@
  * Replaces the old /detalle?slug= query-param pattern with a clean URL.
  */
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import '@fontsource-variable/noto-sans-jp';
 import Marquee from '@ui/effects/Marquee.astro';
 import CoverWatermark from '@ui/effects/CoverWatermark.astro';
 import SiteHeader from '@ui/navigators/SiteHeader.astro';
@@ -12,7 +11,7 @@ import SiteFooter from '@ui/navigators/SiteFooter.astro';
 import Breadcrumb from '@ui/navigators/Breadcrumb.astro';
 import StatsGrid from '@features/home/components/StatsGrid.astro';
 import ChapterList from '@features/detail/components/ChapterList.astro';
-import RelatedMangas from '@features/detail/components/RelatedMangas.vue';
+import RelatedMangas from '@features/detail/components/RelatedMangas.astro';
 import { HTTP_CONFIG, ROUTES, SITE } from '@/config/index.config';
 import { useConfiguredCatalogService } from '@/composables/services/catalog';
 import { useMarketingContent } from '@/composables/services/marketing/useMarketingContent';
@@ -24,20 +23,24 @@ const { slug } = Astro.params;
 if (!slug) return new Response(null, { status: 404 });
 
 const catalogService = useConfiguredCatalogService();
-const mangaResultPromise = catalogService.getBySlug(slug);
-const chaptersResultPromise = catalogService.getChapters(slug);
-const mangaResult = await mangaResultPromise;
+const mangaResult = await catalogService.getBySlug(slug);
 if (!mangaResult.ok) {
   return new Response(null, { status: mangaResult.error.status ?? 503 });
 }
 
 const manga = mangaResult.data;
-const chaptersResult = await chaptersResultPromise;
+const [chaptersResult, relatedResult] = await Promise.all([
+  catalogService.getChapters(slug),
+  catalogService.getRelated(manga),
+]);
 if (!chaptersResult.ok) {
   return new Response(null, { status: chaptersResult.error.status ?? 503 });
 }
 
 const chapters = chaptersResult.data;
+// Related titles are server-rendered: their links must be crawlable, and the
+// client-fetching island cost ~69 KB of JS for the same data.
+const related = relatedResult.ok ? relatedResult.data : [];
 const { detailStats } = useMarketingContent();
 const latestChapter = chapters[0]?.number ?? '—';
 
@@ -226,9 +229,11 @@ const jsonLd = mergeGraphs([
       </div>
     )}
 
-    <div class="mt-16">
-      <RelatedMangas client:visible manga={manga} subtitle={`Si te gustó ${manga.title}`} />
-    </div>
+    {related.length > 0 && (
+      <div class="mt-16">
+        <RelatedMangas items={related} subtitle={`Si te gustó ${manga.title}`} />
+      </div>
+    )}
   </main>
 
   <SiteFooter />
