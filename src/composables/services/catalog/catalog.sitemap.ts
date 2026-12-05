@@ -11,7 +11,13 @@ export function buildCatalogSitemapEntries(
   mangas: readonly Manga[],
   chapterPages: Readonly<Record<string, Readonly<Record<string, number>>>>
 ): readonly SitemapEntry[] {
-  const entries: SitemapEntry[] = [{ loc: ROUTES.home }, { loc: ROUTES.catalog }];
+  const entries: SitemapEntry[] = [
+    { loc: ROUTES.home },
+    { loc: ROUTES.catalog },
+    // Static, indexable legal pages.
+    { loc: ROUTES.terms },
+    { loc: ROUTES.privacy },
+  ];
 
   for (const manga of mangas) {
     entries.push({

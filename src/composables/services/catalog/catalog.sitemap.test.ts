@@ -22,9 +22,14 @@ function manga(slug: string, updatedAt?: string): Manga {
 }
 
 describe('buildCatalogSitemapEntries', () => {
-  it('always includes home and catalog first', () => {
+  it('always includes the static pages first', () => {
     const entries = buildCatalogSitemapEntries([], {});
-    expect(entries.map((entry) => entry.loc)).toEqual(['/', '/catalogo']);
+    expect(entries.map((entry) => entry.loc)).toEqual([
+      '/',
+      '/catalogo',
+      '/terminos',
+      '/privacidad',
+    ]);
   });
 
   it('adds title and chapter paths, carrying lastmod from the title', () => {
@@ -43,7 +48,13 @@ describe('buildCatalogSitemapEntries', () => {
 
   it('skips chapters for titles without page data', () => {
     const entries = buildCatalogSitemapEntries([manga('watchmen')], {});
-    expect(entries.map((entry) => entry.loc)).toEqual(['/', '/catalogo', '/titulo/watchmen']);
-    expect(entries[2].lastmod).toBeUndefined();
+    expect(entries.map((entry) => entry.loc)).toEqual([
+      '/',
+      '/catalogo',
+      '/terminos',
+      '/privacidad',
+      '/titulo/watchmen',
+    ]);
+    expect(entries[4].lastmod).toBeUndefined();
   });
 });
