@@ -9,7 +9,7 @@ import { createViewerAutoScrollMock, viewerProvide } from '../../../../tests/har
 describe('ViewerAutoScrollPanel', () => {
   const wrappers = new Set<ReturnType<typeof mount>>();
 
-  function setup(options: { playing?: boolean; canPlay?: boolean } = {}) {
+  function setup(options: { playing?: boolean; canPlay?: boolean; onClose?: () => void } = {}) {
     const state = createViewerStateMock();
     const autoScroll = createViewerAutoScrollMock();
     const chromeVisible = ref(true);
@@ -25,6 +25,7 @@ describe('ViewerAutoScrollPanel', () => {
     }
 
     const wrapper = mount(ViewerAutoScrollPanel, {
+      ...(options.onClose ? { props: { onClose: options.onClose } } : {}),
       global: {
         provide: viewerProvide(state, chromeVisible, autoScroll),
       },
@@ -79,19 +80,21 @@ describe('ViewerAutoScrollPanel', () => {
   });
 
   it('emits close when the close button is clicked', async () => {
-    const { wrapper } = setup();
+    const onClose = vi.fn();
+    const { wrapper } = setup({ onClose });
 
     await wrapper.get('button.vp-auto-panel__close').trigger('click');
 
-    expect(wrapper.emitted('close')).toBeTruthy();
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it('emits close on Escape keydown', async () => {
-    const { wrapper } = setup();
+    const onClose = vi.fn();
+    const { wrapper } = setup({ onClose });
 
     await wrapper.find('#vp-auto-scroll-panel').trigger('keydown.escape');
 
-    expect(wrapper.emitted('close')).toBeTruthy();
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it('pressing the smooth motion button calls setMotion', async () => {

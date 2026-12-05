@@ -19,7 +19,7 @@ describe('useViewerController', () => {
       })
     );
     wrappers.add(mounted.wrapper);
-    return mounted;
+    return { ...mounted, controller: mounted.result };
   }
 
   afterEach(() => {
@@ -32,19 +32,21 @@ describe('useViewerController', () => {
     localStorage.setItem(progressKey, '1');
     history.replaceState(null, '', '/reader?page=3');
 
-    const { result: state } = setup();
+    const { controller } = setup();
 
-    expect(state.currentIndex.value).toBe(2);
+    expect(controller.state.currentIndex.value).toBe(2);
   });
 
-  it('shows onboarding only until it has been dismissed', () => {
-    const first = setup();
-    expect(first.result.isOnboardingVisible.value).toBe(true);
-    first.wrapper.unmount();
-    wrappers.delete(first.wrapper);
+  it('leaves the guided tour to decide first-run visibility on its own', () => {
+    const { controller } = setup();
 
-    localStorage.setItem(STORAGE_KEYS.viewerOnboarded, '1');
-    const returning = setup();
-    expect(returning.result.isOnboardingVisible.value).toBe(false);
+    expect(controller.state.isOnboardingVisible.value).toBe(false);
+  });
+
+  it('exposes auto-scroll alongside state so the tour can pause playback', () => {
+    const { controller } = setup();
+
+    expect(typeof controller.autoScroll.pause).toBe('function');
+    expect(controller.autoScroll.isPlaying.value).toBe(false);
   });
 });

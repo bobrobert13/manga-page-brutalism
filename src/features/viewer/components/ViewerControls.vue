@@ -3,6 +3,7 @@ import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useInjectedViewerAutoScroll } from '@/features/viewer/composables/useViewerAutoScroll';
 import { useInjectedViewer } from '@/features/viewer/composables/useViewerState';
 import { useViewerChromeVisible } from '@/features/viewer/composables/useViewerChromeVisible';
+import { TOUR_REPLAY_ARIA, TOUR_REPLAY_LABEL } from '@/features/viewer/tour/tour.constants';
 import ViewerAutoScrollPanel from './ViewerAutoScrollPanel.vue';
 
 const state = useInjectedViewer();
@@ -40,7 +41,9 @@ onBeforeUnmount(() => {
   <div
     class="vp-fab"
     :class="{ 'vp-chrome--hidden': !isChromeVisible && !autoScroll.isPanelOpen.value }"
+    role="group"
     data-auto-scroll-controls
+    data-tour="controls"
     aria-label="Controles del visor"
   >
     <button
@@ -92,6 +95,15 @@ onBeforeUnmount(() => {
     >
       ⛶
     </button>
+    <button
+      type="button"
+      class="vp-fab__btn vp-fab__btn--guide"
+      :aria-label="TOUR_REPLAY_ARIA"
+      title="Ver el tour guiado (?)"
+      @click="state.requestTour()"
+    >
+      {{ TOUR_REPLAY_LABEL }}
+    </button>
   </div>
 </template>
 
@@ -136,6 +148,12 @@ onBeforeUnmount(() => {
 .vp-fab__btn--auto {
   font-size: 10px;
   letter-spacing: 0.08em;
+}
+
+.vp-fab__btn--guide {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  border-style: dashed;
 }
 
 .vp-fab__btn--active {

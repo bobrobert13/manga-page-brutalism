@@ -1,5 +1,6 @@
 import { onMounted, watch } from 'vue';
 import { READING_MODE, STORAGE_KEYS, type ReadingMode } from '@/config/index.config';
+import { isTourActive } from '@/features/viewer/tour/tour.activity';
 import type { ViewerState } from './useViewerState';
 
 export function parseStoredMode(value: string | null): ReadingMode | null {
@@ -39,6 +40,11 @@ export function useViewerPersistence(state: ViewerState, storageKey: string): vo
     if (savedPage !== null) state.goToPage(savedPage);
   });
 
-  watch(state.mode, (mode) => write('mode', mode));
+  // The tour walks through every mode; those switches are demonstrations, not
+  // the reader's choice, so nothing is written until it ends.
+  watch(state.mode, (mode) => {
+    if (isTourActive()) return;
+    write('mode', mode);
+  });
   watch(state.currentIndex, (index) => write('page', String(index)));
 }

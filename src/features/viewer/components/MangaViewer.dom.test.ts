@@ -5,8 +5,22 @@ import MangaViewer from '@/features/viewer/components/MangaViewer.vue';
 import ViewerControls from '@/features/viewer/components/ViewerControls.vue';
 import ViewerFeedback from '@/features/viewer/components/ViewerFeedback.vue';
 import ViewerIndicator from '@/features/viewer/components/ViewerIndicator.vue';
-import ViewerOnboarding from '@/features/viewer/components/ViewerOnboarding.vue';
 import ViewerStage from '@/features/viewer/components/ViewerStage.vue';
+
+// The real adapter touches the DOM through Driver.js; the island only needs it
+// to exist so the tour composable can be wired.
+vi.mock('@/features/viewer/tour/tour.driver', () => ({
+  createDriverTourEngine: () => ({
+    start: vi.fn(),
+    moveTo: vi.fn(),
+    replaceSteps: vi.fn(),
+    finish: vi.fn(),
+    destroy: vi.fn(),
+    isActive: () => false,
+  }),
+  toDriveSteps: () => [],
+  toExitReason: () => 'skipped',
+}));
 
 const PROPS = {
   mangaTitle: 'Berserk',
@@ -43,18 +57,14 @@ describe('MangaViewer', () => {
     expect(wrapper.findComponent(ViewerStage).exists()).toBe(true);
     expect(wrapper.findComponent(ViewerIndicator).exists()).toBe(true);
     expect(wrapper.findComponent(ViewerControls).exists()).toBe(true);
-    expect(wrapper.findComponent(ViewerOnboarding).exists()).toBe(true);
     expect(wrapper.findComponent(ViewerFeedback).exists()).toBe(true);
   });
 
-  it('emits close when there is no history entry to return to', async () => {
-    vi.spyOn(history, 'length', 'get').mockReturnValue(1);
+  it('no longer mounts a blocking onboarding modal', () => {
     const wrapper = mountViewer();
 
-    wrapper.getComponent({ name: 'ViewerHeader' }).vm.$emit('close');
-    await wrapper.vm.$nextTick();
-
-    expect(wrapper.emitted('close')).toHaveLength(1);
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
+    expect(document.body.querySelector('[aria-modal="true"]')).toBeNull();
   });
 
   it('returns through browser history when an entry is available', async () => {

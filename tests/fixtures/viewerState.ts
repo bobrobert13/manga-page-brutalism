@@ -53,8 +53,8 @@ export function createViewerStateMock(): ViewerState {
     toggleZoom: vi.fn(() => {
       isZoomed.value = !isZoomed.value;
     }),
-    dismissOnboarding: vi.fn(() => {
-      isOnboardingVisible.value = false;
+    requestTour: vi.fn(() => {
+      isOnboardingVisible.value = true;
     }),
     showFeedback: vi.fn((message, type = 'info') => {
       feedbackMessage.value = message;

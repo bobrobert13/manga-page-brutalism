@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { READING_MODE, STORAGE_KEYS } from '@/config/index.config';
+import { setTourActive } from '@/features/viewer/tour/tour.activity';
 import { VIEWER_PAGES } from '../../../../tests/fixtures/viewer';
 import { mountComposable } from '../../../../tests/harness/mountComposable';
 import { useViewerPersistence } from './useViewerPersistence';
@@ -55,6 +56,23 @@ describe('useViewerPersistence lifecycle', () => {
 
     expect(localStorage.getItem(key('mode'))).toBe(READING_MODE.cascade);
     expect(localStorage.getItem(key('page'))).toBe('3');
+  });
+
+  it('does not persist the modes the tour demonstrates', async () => {
+    const { result: state } = setup();
+    state.setMode(READING_MODE.cascade);
+    await nextTick();
+
+    setTourActive(true);
+    state.setMode(READING_MODE.page);
+    state.setMode(READING_MODE.slider);
+    await nextTick();
+    expect(localStorage.getItem(key('mode'))).toBe(READING_MODE.cascade);
+
+    setTourActive(false);
+    state.setMode(READING_MODE.page);
+    await nextTick();
+    expect(localStorage.getItem(key('mode'))).toBe(READING_MODE.page);
   });
 
   it('remains usable when storage access throws', async () => {

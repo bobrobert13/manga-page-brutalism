@@ -50,7 +50,7 @@ function onTabKeydown(e: KeyboardEvent, idx: number) {
       <span>{{ props.chapterNumber }}</span>
     </nav>
 
-    <div class="vp-header__tabs" role="tablist" aria-label="Modo de lectura">
+    <div class="vp-header__tabs" role="tablist" aria-label="Modo de lectura" data-tour="modes">
       <button
         v-for="(tab, i) in tabs"
         :key="tab.id"
@@ -66,7 +66,7 @@ function onTabKeydown(e: KeyboardEvent, idx: number) {
       </button>
     </div>
 
-    <nav class="vp-header__chapters" aria-label="Navegación entre capítulos">
+    <nav class="vp-header__chapters" aria-label="Navegación entre capítulos" data-tour="chapter">
       <a
         v-if="props.prevChapterHref"
         :href="props.prevChapterHref"
@@ -92,6 +92,7 @@ function onTabKeydown(e: KeyboardEvent, idx: number) {
       class="vp-header__close"
       aria-label="Cerrar visor y volver atrás"
       title="Cerrar (Esc)"
+      data-tour="close"
       @click="emit('close')"
     >
       Cerrar

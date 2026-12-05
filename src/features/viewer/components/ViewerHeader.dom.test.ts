@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { READING_MODE } from '@/config/index.config';
 import { createViewerStateMock } from '../../../../tests/fixtures/viewerState';
@@ -8,7 +8,7 @@ import ViewerHeader from './ViewerHeader.vue';
 describe('ViewerHeader', () => {
   const wrappers = new Set<VueWrapper>();
 
-  function setup() {
+  function setup(onClose?: () => void) {
     const state = createViewerStateMock();
     const wrapper = mount(ViewerHeader, {
       attachTo: document.body,
@@ -20,6 +20,7 @@ describe('ViewerHeader', () => {
         nextChapterHref: '/titulo/berserk/375',
         prevChapterLabel: 'Cap. 373',
         nextChapterLabel: 'Cap. 375',
+        ...(onClose ? { onClose } : {}),
       },
       global: { provide: viewerProvide(state) },
     });
@@ -68,10 +69,11 @@ describe('ViewerHeader', () => {
   });
 
   it('emits close from the close control', async () => {
-    const { wrapper } = setup();
+    const onClose = vi.fn();
+    const { wrapper } = setup(onClose);
 
     await wrapper.get('[aria-label="Cerrar visor y volver atrás"]').trigger('click');
 
-    expect(wrapper.emitted('close')).toHaveLength(1);
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });

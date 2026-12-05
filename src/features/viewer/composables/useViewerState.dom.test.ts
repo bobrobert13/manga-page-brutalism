@@ -56,14 +56,12 @@ describe('useViewerState', () => {
     expect(state.isDark.value).toBe(false);
   });
 
-  it('persists onboarding dismissal', () => {
+  it('raises the tour flag through the public request', () => {
     const { result: state } = setup();
-    state.isOnboardingVisible.value = true;
 
-    state.dismissOnboarding();
+    state.requestTour();
 
-    expect(state.isOnboardingVisible.value).toBe(false);
-    expect(localStorage.getItem(STORAGE_KEYS.viewerOnboarded)).toBe('1');
+    expect(state.isOnboardingVisible.value).toBe(true);
   });
 
   it('replaces feedback timers and clears the latest message', () => {

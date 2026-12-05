@@ -91,13 +91,8 @@ export function useViewerState(
     isZoomed.value = !isZoomed.value;
   }
 
-  function dismissOnboarding(): void {
-    isOnboardingVisible.value = false;
-    try {
-      localStorage.setItem(STORAGE_KEYS.viewerOnboarded, '1');
-    } catch {
-      // Onboarding persistence is optional.
-    }
+  function requestTour(): void {
+    isOnboardingVisible.value = true;
   }
 
   function showFeedback(message: string, type: ViewerFeedbackType = 'info'): void {
@@ -134,7 +129,7 @@ export function useViewerState(
     toggleFullscreen,
     toggleTheme,
     toggleZoom,
-    dismissOnboarding,
+    requestTour,
     showFeedback,
     clearFeedback,
   };

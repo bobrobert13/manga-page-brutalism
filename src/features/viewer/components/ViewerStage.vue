@@ -201,6 +201,7 @@ function shouldRender(n: number): boolean {
   <div
     ref="streamRef"
     class="vp-stage"
+    data-tour="stage"
     :class="{
       'vp-stage--zoom': isZoom,
       'vp-stage--smooth': autoScroll.effectiveMotion.value === AUTO_SCROLL_MOTION.smooth,
@@ -214,6 +215,9 @@ function shouldRender(n: number): boolean {
       v-if="isCascade"
       class="vp-stage__cascade"
       :style="{ '--vp-cascade-max': VIEWER_CONFIG.cascadeMaxWidthPx + 'px' }"
+      tabindex="0"
+      role="region"
+      aria-label="Páginas del capítulo"
       @scroll="onCascadeScroll"
     >
       <figure

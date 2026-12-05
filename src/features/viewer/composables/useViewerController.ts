@@ -1,6 +1,6 @@
-import { onMounted, provide, type Ref } from 'vue';
-import { STORAGE_KEYS, type ReadingMode } from '@/config/index.config';
-import type { ViewerPage } from '@/types/viewer';
+import { provide, type Ref } from 'vue';
+import type { ReadingMode } from '@/config/index.config';
+import type { ViewerAutoScroll, ViewerPage, ViewerState } from '@/types/viewer';
 import { CHROME_VISIBLE_KEY } from './useViewerChromeVisible';
 import { useViewerAutoScroll } from './useViewerAutoScroll';
 import { useViewerChromeAutoHide } from './useViewerChromeAutoHide';
@@ -17,7 +17,12 @@ interface ViewerControllerOptions {
   stageElement: Ref<HTMLElement | null>;
 }
 
-export function useViewerController(options: ViewerControllerOptions) {
+export interface ViewerController {
+  state: ViewerState;
+  autoScroll: ViewerAutoScroll;
+}
+
+export function useViewerController(options: ViewerControllerOptions): ViewerController {
   const state = useViewerState(options.pages, 0, options.initialMode);
 
   // Restore persisted state first; a valid ?page URL then takes precedence.
@@ -34,15 +39,5 @@ export function useViewerController(options: ViewerControllerOptions) {
   );
   provide(CHROME_VISIBLE_KEY, isChromeVisible);
 
-  onMounted(() => {
-    try {
-      if (!localStorage.getItem(STORAGE_KEYS.viewerOnboarded)) {
-        state.isOnboardingVisible.value = true;
-      }
-    } catch {
-      // The reader remains usable when storage is unavailable.
-    }
-  });
-
-  return state;
+  return { state, autoScroll };
 }

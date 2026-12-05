@@ -39,6 +39,10 @@ export interface ViewerProps {
   recentManga?: Manga | null;
   initialMode?: ReadingMode;
   storageKey?: string;
+  /** 1-based position of this chapter inside the title, for the guided tour. */
+  chapterPosition?: number;
+  /** Total chapters in the title, for the guided tour. 0 when unknown. */
+  chapterTotal?: number;
   /** Slug of the previous chapter, or null if this is the first. */
   prevChapterHref?: string | null;
   /** Slug of the next chapter, or null if this is the latest. */
@@ -60,6 +64,7 @@ export interface ViewerState {
   totalPages: Ref<number>;
   isFullscreen: Ref<boolean>;
   isDark: Ref<boolean>;
+  /** Reader asked for guided help; the tour consumes and clears this flag. */
   isOnboardingVisible: Ref<boolean>;
   isZoomed: Ref<boolean>;
   feedbackMessage: Ref<string | null>;
@@ -71,7 +76,8 @@ export interface ViewerState {
   toggleFullscreen: () => Promise<boolean>;
   toggleTheme: () => void;
   toggleZoom: () => void;
-  dismissOnboarding: () => void;
+  /** Raises the help flag; the guided tour consumes it and clears it again. */
+  requestTour: () => void;
   showFeedback: (message: string, type?: ViewerFeedbackType) => void;
   clearFeedback: () => void;
 }
