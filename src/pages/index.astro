@@ -100,10 +100,18 @@ Astro.response.headers.set(
               </a>
             </div>
 
-            <div class="flex items-center gap-4 mt-7 font-mono text-[11px] uppercase tracking-[0.18em] opacity-70 rise d3 flex-wrap">
+            <!-- Editorial figures, not live telemetry: they are wired to the
+                 backend later. Do not present them as real-time counts. -->
+            <div
+              class="flex items-center gap-4 mt-7 font-mono text-[11px] uppercase tracking-[0.18em] opacity-70 rise d3 flex-wrap"
+              data-demo="editorial-stats"
+            >
               <span class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 bg-red animate-pulse rounded-full"></span>
-                2,847 leyendo ahora
+                <span
+                  class="w-2.5 h-2.5 bg-red animate-pulse rounded-full"
+                  aria-hidden="true"
+                ></span>
+                Lectura en vivo
               </span>
               <span aria-hidden="true">•</span>
               <span>12,400+ títulos</span>
@@ -140,14 +148,16 @@ Astro.response.headers.set(
                 </div>
               </div>
 
-              <div class="flex items-center gap-2 mt-3">
+              <div class="flex items-center gap-2 mt-3" data-demo="reading-progress">
                 <span
                   class="flex-1 h-[6px] bg-[color:var(--color-ink-alpha-20)] rounded-full overflow-hidden"
                   aria-hidden="true"
                 >
                   <span class="block h-full w-[78%] bg-red rounded-full"></span>
                 </span>
-                <span class="font-mono text-[10px]">78%</span>
+                <span class="font-mono text-[10px]">
+                  <span class="sr-only">Progreso de lectura </span>78%
+                </span>
               </div>
             </div>
 

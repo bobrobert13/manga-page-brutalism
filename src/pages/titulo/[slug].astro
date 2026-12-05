@@ -14,8 +14,8 @@ import ChapterList from '@features/detail/components/ChapterList.astro';
 import RelatedMangas from '@features/detail/components/RelatedMangas.astro';
 import { HTTP_CONFIG, ROUTES, SITE } from '@/config/index.config';
 import { useConfiguredCatalogService } from '@/composables/services/catalog';
-import { useMarketingContent } from '@/composables/services/marketing/useMarketingContent';
 import { buildBookGraph, buildBreadcrumbList, mergeGraphs } from '@/features/seo/lib/jsonld';
+import { buildDetailStats } from '@/features/detail/lib/detail-stats';
 
 export const prerender = false;
 
@@ -41,7 +41,6 @@ const chapters = chaptersResult.data;
 // Related titles are server-rendered: their links must be crawlable, and the
 // client-fetching island cost ~69 KB of JS for the same data.
 const related = relatedResult.ok ? relatedResult.data : [];
-const { detailStats } = useMarketingContent();
 const latestChapter = chapters[0]?.number ?? '—';
 
 // The header renders a signed-in UserButton, so a personalized response must
@@ -173,16 +172,20 @@ const jsonLd = mergeGraphs([
             </dt>
             <dd class="font-mono text-sm tracking-wider">{manga.author}</dd>
           </div>
-          <div>
-            <dt class="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
-              Publicación original
-            </dt>
-            <dd class="font-mono text-sm tracking-wider">1989 — presente</dd>
-          </div>
-          <div>
-            <dt class="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">Editorial</dt>
-            <dd class="font-mono text-sm tracking-wider">Hakusensha · Young Animal</dd>
-          </div>
+          {manga.publishedRange && (
+            <div>
+              <dt class="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
+                Publicación original
+              </dt>
+              <dd class="font-mono text-sm tracking-wider">{manga.publishedRange}</dd>
+            </div>
+          )}
+          {manga.publisher && (
+            <div>
+              <dt class="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">Editorial</dt>
+              <dd class="font-mono text-sm tracking-wider">{manga.publisher}</dd>
+            </div>
+          )}
         </dl>
 
         <div class="flex flex-wrap gap-2 mt-5">
@@ -198,26 +201,12 @@ const jsonLd = mergeGraphs([
             Sinopsis
           </h2>
           <div class="w-12 h-[3px] bg-red mt-2 mb-3" aria-hidden="true"></div>
-          <p class="text-base md:text-lg leading-relaxed max-w-3xl">
-            <strong class="font-bold">Guts</strong>, el Espadachín Negro, es un guerrero maldito,
-            marcado desde su nacimiento. Empuñando una gigantesca espada de hierro y un brazo
-            protésico equipado con un cañón, caza demonios en un mundo oscuro y despiadado inspirado
-            en la Europa medieval. Su búsqueda de venganza contra
-            <strong class="font-bold">Griffith</strong>, otrora su mejor amigo y comandante del
-            grupo mercenario «La Banda del Halcón», lo lleva al borde de la humanidad y más allá.
-          </p>
-          <p class="text-base md:text-lg leading-relaxed max-w-3xl mt-3">
-            <em class="font-mono text-sm not-italic opacity-70">Berserk</em> es una obra cumbre del{' '}
-            <strong class="font-bold">seinen</strong>
-            que explora la ambición, la traición, la resiliencia y la lucha por encontrar propósito
-            en un universo que parece empeñado en destruirte. Aclamada por su narrativa épica, su
-            arte meticuloso y su profundidad psicológica.
-          </p>
+          <p class="text-base md:text-lg leading-relaxed max-w-3xl">{manga.synopsis}</p>
         </section>
       </div>
     </div>
 
-    <StatsGrid stats={detailStats} />
+    <StatsGrid stats={buildDetailStats(manga, chapters)} />
 
     {chapters.length > 0 && (
       <div class="mt-16 rise d5">
