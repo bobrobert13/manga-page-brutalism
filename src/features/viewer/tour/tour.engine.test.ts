@@ -153,6 +153,7 @@ describe('toDriveSteps hook wiring', () => {
           side: 'bottom',
           align: 'end',
           mode: null,
+          openSettings: false,
         },
       ],
       onEnter

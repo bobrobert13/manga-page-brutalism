@@ -92,7 +92,20 @@ El lector (`/titulo/[slug]/[chapter]`) es una isla Vue (`MangaViewer`) con tres 
 | `page` | una página con transición | swipe / click de mitades / pinch y doble tap zoom |
 | `slider` | carrusel horizontal con snap | scroll horizontal |
 
-El contador vive como badge sobre el stage (`.vp-stage__counter`); la navegación de capítulos queda en las flechas `‹ ›` del header (enlaces nativos según `prevChapterHref`/`nextChapterHref`). El chrome se auto-oculta solo en fullscreen tras `VIEWER_CONFIG.chromeIdleMs`.
+El contador vive en la barra inferior del dock (junto a los controles de página); la navegación de capítulos ocupa la fila superior del dock, con enlaces etiquetados. El chrome se auto-oculta solo en fullscreen tras `VIEWER_CONFIG.chromeIdleMs`.
+
+### Chrome en dos bandas
+
+El visor separa **estructura** de **preferencias** para que el arte nunca quede cubierto:
+
+| Banda | Contenido | Por qué |
+|---|---|---|
+| Header | Tabs de modo + Cerrar | Cambia *qué* se lee |
+| Stage | Solo el arte | Nada flotante encima |
+| Dock, fila 1 | Capítulo anterior / siguiente, etiquetados | Estructura, alcanzable con el pulgar |
+| Dock, fila 2 | Navegación de página + botón `Ajustes` | Tarea de lectura + preferencias |
+
+Los cinco botones flotantes anteriores (AUTO, zoom, tema, pantalla, guía) se consolidaron en un único botón que abre `ViewerAutoScrollPanel`, ahora **panel de ajustes** con tres secciones: reproducción, vista y ayuda. En cascada no hay flechas de página —el gesto es scroll— así que la barra muestra un readout `n/total` con progreso en vez de quedar vacía.
 
 Persistencia: `inkpxl-viewer-<storageKey>-mode` y `-page` en localStorage, más query `?page=` (bidireccional, ver `useViewerPersistence` y `useViewerUrlSync`). Regla: no agregar valores a `READING_MODE` sin migrar `parseStoredMode` y sus tests, o los modos persistidos se perderían en silencio.
 
@@ -118,9 +131,9 @@ Reglas del tour:
 - Los modos que el tour demuestra **no se persisten** (`useViewerPersistence` los ignora mientras `isTourActive()`), porque son demostración, no elección.
 - Mientras corre, el tour es dueño del teclado: `useViewerKeyboard` no procesa atajos detrás del overlay.
 - El tour pausa el auto-scroll y es reversible siempre: `Saltar tour` está en cada paso, nunca es un `×` escondido.
-- Replay: botón `GUÍA` en el stack de controles y atajo `?`. El copy de capítulos sale de `chapterPosition`/`chapterTotal`, que la ruta Astro calcula.
-
-La esencia de la referencia se concentra en `cascade`: columna centrada ≤ `cascadeMaxWidthPx`, páginas apiladas a ancho completo en móvil, contador sobre el stage, guía de scroll como hint inicial y auto-hide de chrome en fullscreen. Sin equivalente en la referencia (tabs de modo, auto-scroll, zoom, tema) se conserva el comportamiento propio.
+- Replay: `Ajustes → Ayuda → GUÍA`, y atajo `?`. El copy de capítulos sale de `chapterPosition`/`chapterTotal`, que la ruta Astro calcula.
+- Las anclas siguen el layout del dock: `chapter` y `controls` viven abajo y sus popovers apuntan hacia arriba (`side: 'top'`).
+- El paso de ajustes marca `openSettings` para que el panel se abra antes de señalarlo. Solo ocurre en ≥768px: en móvil el panel cubre casi toda la pantalla y el popover taparía el contenido que describe.
 
 Verificación manual del visor: 360/390px sin scroll horizontal, columna ≤ 880px a 1920px, fullscreen con auto-hide tras `chromeIdleMs`, y `?page=N` aterrizando en la página N. En el tour: los 7 pasos a 390px y 1440px, `Saltar tour` visible, y que el modo previo vuelva al salir.
 

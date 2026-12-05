@@ -11,6 +11,7 @@ import ViewerHeader from './ViewerHeader.vue';
 import ViewerStage from './ViewerStage.vue';
 import ViewerIndicator from './ViewerIndicator.vue';
 import ViewerControls from './ViewerControls.vue';
+import ViewerChapterNav from './ViewerChapterNav.vue';
 import ViewerFeedback from './ViewerFeedback.vue';
 
 const props = withDefaults(defineProps<ViewerProps>(), {
@@ -55,16 +56,30 @@ const tour = useViewerTour({
   },
   createEngine: createDriverTourEngine,
   onActiveChange: (isActive) => {
-    if (isActive) autoScroll.pause('onboarding', false);
+    if (isActive) {
+      autoScroll.setPanelOpen(false);
+      autoScroll.pause('onboarding', false);
+    } else {
+      autoScroll.setPanelOpen(false);
+    }
+  },
+  // The settings step is only honest if the panel is open while it points there.
+  // On compact the panel fills most of the screen, so opening it would put the
+  // popover on top of the very content it is describing.
+  onStepReveal: (item) => {
+    if (!item.openSettings) return;
+    if (window.innerWidth < 768) return;
+    autoScroll.setPanelOpen(true);
   },
 });
 
-// The tour owns first-run guidance; the controls replay it on demand.
+// The tour owns first-run guidance; the settings panel replays it on demand.
 watch(
   () => state.isOnboardingVisible.value,
   (requested) => {
     if (!requested) return;
     state.isOnboardingVisible.value = false;
+    autoScroll.setPanelOpen(false);
     tour.start();
   }
 );
@@ -81,22 +96,27 @@ function onClose() {
       :manga-title="props.mangaTitle"
       :chapter-title="props.chapterTitle"
       :chapter-number="props.chapterNumber"
-      :prev-chapter-href="props.prevChapterHref"
-      :next-chapter-href="props.nextChapterHref"
-      :prev-chapter-label="props.prevChapterLabel"
-      :next-chapter-label="props.nextChapterLabel"
       @close="onClose"
     />
 
     <main id="stage" class="vp-stage-wrapper" tabindex="-1">
-      <span class="vp-stage__counter" aria-hidden="true">
-        {{ state.currentIndex.value + 1 }}/{{ state.totalPages.value }}
-      </span>
       <ViewerStage ref="stageComp" />
     </main>
 
-    <ViewerIndicator />
-    <ViewerControls />
+    <footer class="vp-dock">
+      <ViewerChapterNav
+        :prev-chapter-href="props.prevChapterHref"
+        :next-chapter-href="props.nextChapterHref"
+        :prev-chapter-label="props.prevChapterLabel"
+        :next-chapter-label="props.nextChapterLabel"
+      />
+
+      <div class="vp-dock__bar">
+        <ViewerIndicator />
+        <ViewerControls />
+      </div>
+    </footer>
+
     <ViewerFeedback />
   </div>
 </template>
@@ -105,8 +125,9 @@ function onClose() {
 .vp-shell {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
-  min-height: 100dvh;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
   background: var(--color-paper);
   color: var(--color-ink);
 }
@@ -118,20 +139,15 @@ function onClose() {
   background: var(--color-paper);
 }
 
-.vp-stage__counter {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 5;
-  padding: 4px 10px;
+/* Two bands: chapter context above, page + settings below. */
+.vp-dock {
+  flex: 0 0 auto;
   background: var(--color-paper);
-  color: var(--color-ink);
-  border: 3px solid var(--color-ink);
-  box-shadow: 3px 3px 0 0 var(--color-ink);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.18em;
+}
+
+.vp-dock__bar {
+  display: flex;
+  align-items: stretch;
+  border-top: 3px solid var(--color-ink);
 }
 </style>

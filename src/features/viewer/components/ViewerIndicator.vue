@@ -51,64 +51,76 @@ const isCascade = computed(() => state.mode.value === READING_MODE.cascade);
   >
     <!-- Screen-reader-only page announcement (forces re-announce on change) -->
     <span class="sr-only" aria-live="polite">Página {{ cur + 1 }} de {{ total }}</span>
-    <!-- Cascade mode: thin progress bar only -->
-    <div v-if="isCascade" class="vp-indicator__edge">
-      <div class="vp-indicator__edge-fill" :style="{ width: progress + '%' }" />
+
+    <button
+      v-if="!isCascade"
+      type="button"
+      class="vp-indicator__nav"
+      data-nav="prev"
+      aria-label="Página anterior"
+      :disabled="cur === 0"
+      @click="goPage(cur - 1)"
+    >
+      ◀
+    </button>
+
+    <!-- Cascade advances by scrolling, so the chip becomes a readout rather
+         than an empty bar with a hairline floating in it. -->
+    <div v-if="isCascade" class="vp-indicator__chip vp-indicator__chip--readout">
+      <span class="vp-indicator__chip-label">
+        <span class="vp-indicator__cur">{{ cur + 1 }}</span>
+        <span aria-hidden="true">/</span>
+        <span class="vp-indicator__tot">{{ total }}</span>
+      </span>
+      <span class="vp-indicator__chip-bar" aria-hidden="true">
+        <span class="vp-indicator__chip-fill" :style="{ width: progress + '%' }" />
+      </span>
     </div>
 
-    <template v-else>
-      <button
-        type="button"
-        class="vp-indicator__nav"
-        data-nav="prev"
-        aria-label="Página anterior"
-        :disabled="cur === 0"
-        @click="goPage(cur - 1)"
-      >
-        ◀
-      </button>
+    <button
+      v-else
+      ref="chipRef"
+      type="button"
+      class="vp-indicator__chip"
+      :aria-label="
+        'Página actual ' + (cur + 1) + ' de ' + total + '. Activar para escuchar posición.'
+      "
+      @keydown="onChipKeydown"
+    >
+      <span class="vp-indicator__chip-label">
+        <span class="vp-indicator__cur">{{ cur + 1 }}</span>
+        <span aria-hidden="true">/</span>
+        <span class="vp-indicator__tot">{{ total }}</span>
+      </span>
+      <span class="vp-indicator__chip-bar" aria-hidden="true">
+        <span class="vp-indicator__chip-fill" :style="{ width: progress + '%' }" />
+      </span>
+    </button>
 
-      <button
-        ref="chipRef"
-        type="button"
-        class="vp-indicator__chip"
-        :aria-label="
-          'Página actual ' + (cur + 1) + ' de ' + total + '. Activar para escuchar posición.'
-        "
-        @keydown="onChipKeydown"
-      >
-        <span class="vp-indicator__chip-label">
-          <span class="vp-indicator__cur">{{ cur + 1 }}</span>
-          <span aria-hidden="true">/</span>
-          <span class="vp-indicator__tot">{{ total }}</span>
-        </span>
-        <span class="vp-indicator__chip-bar" aria-hidden="true">
-          <span class="vp-indicator__chip-fill" :style="{ width: progress + '%' }" />
-        </span>
-      </button>
-
-      <button
-        type="button"
-        class="vp-indicator__nav"
-        data-nav="next"
-        aria-label="Página siguiente"
-        :disabled="cur >= total - 1"
-        @click="goPage(cur + 1)"
-      >
-        ▶
-      </button>
-    </template>
+    <button
+      v-if="!isCascade"
+      type="button"
+      class="vp-indicator__nav"
+      data-nav="next"
+      aria-label="Página siguiente"
+      :disabled="cur >= total - 1"
+      @click="goPage(cur + 1)"
+    >
+      ▶
+    </button>
   </nav>
 </template>
 
 <style scoped>
 .vp-indicator {
   display: flex;
+  flex: 1 1 auto;
   align-items: stretch;
-  gap: 8px;
-  padding: 8px 12px;
+  gap: 0;
+  min-width: 0;
+  padding: 0;
   background: var(--color-paper);
-  border-top: 3px solid var(--color-ink);
+  border-top: 0;
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
@@ -122,39 +134,24 @@ const isCascade = computed(() => state.mode.value === READING_MODE.cascade);
   pointer-events: none;
 }
 
-/* Cascade: thin edge bar */
-.vp-indicator[data-mode='cascade'] {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 6;
-  height: 3px;
-  padding: 0;
-  background: var(--color-ink-alpha-08);
-  border-top: 0;
-  overflow: hidden;
-  pointer-events: none;
+/* Cascade has no page-step buttons, so the readout keeps the bar legible. */
+.vp-indicator__chip--readout {
+  cursor: default;
+  border-right: 0;
 }
 
-.vp-indicator__edge {
-  position: absolute;
-  inset: 0;
-}
-.vp-indicator__edge-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: var(--color-ink);
-  transition: width 220ms ease;
+.vp-indicator__chip--readout:hover {
+  background: var(--color-paper);
 }
 
 .vp-indicator__nav {
   appearance: none;
   background: var(--color-paper);
   color: var(--color-ink);
-  border: 3px solid var(--color-ink);
-  width: 44px;
-  min-height: 44px;
+  border: 0;
+  border-right: 3px solid var(--color-ink);
+  width: 48px;
+  min-height: 48px;
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -177,11 +174,13 @@ const isCascade = computed(() => state.mode.value === READING_MODE.cascade);
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
   padding: 6px 12px;
-  min-height: 44px;
+  min-height: 48px;
   background: var(--color-paper);
   color: var(--color-ink);
-  border: 3px solid var(--color-ink);
+  border: 0;
+  border-right: 3px solid var(--color-ink);
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 700;
@@ -213,12 +212,8 @@ const isCascade = computed(() => state.mode.value === READING_MODE.cascade);
 }
 
 @media (max-width: 479px) {
-  .vp-indicator {
-    padding: 6px 8px;
-    gap: 6px;
-  }
   .vp-indicator__chip {
-    padding: 4px 8px;
+    padding: 4px 10px;
     font-size: 11px;
     gap: 8px;
   }
@@ -226,8 +221,8 @@ const isCascade = computed(() => state.mode.value === READING_MODE.cascade);
     height: 6px;
   }
   .vp-indicator__nav {
-    width: 36px;
-    min-height: 36px;
+    width: 44px;
+    min-height: 48px;
   }
 }
 

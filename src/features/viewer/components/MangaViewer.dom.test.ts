@@ -2,6 +2,7 @@ import { shallowMount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 
 import MangaViewer from '@/features/viewer/components/MangaViewer.vue';
+import ViewerChapterNav from '@/features/viewer/components/ViewerChapterNav.vue';
 import ViewerControls from '@/features/viewer/components/ViewerControls.vue';
 import ViewerFeedback from '@/features/viewer/components/ViewerFeedback.vue';
 import ViewerIndicator from '@/features/viewer/components/ViewerIndicator.vue';
@@ -50,14 +51,21 @@ describe('MangaViewer', () => {
       mangaTitle: PROPS.mangaTitle,
       chapterTitle: PROPS.chapterTitle,
       chapterNumber: PROPS.chapterNumber,
-      nextChapterHref: PROPS.nextChapterHref,
-      nextChapterLabel: PROPS.nextChapterLabel,
     });
-    expect(wrapper.get('.vp-stage__counter').text()).toBe('1/3');
     expect(wrapper.findComponent(ViewerStage).exists()).toBe(true);
     expect(wrapper.findComponent(ViewerIndicator).exists()).toBe(true);
     expect(wrapper.findComponent(ViewerControls).exists()).toBe(true);
     expect(wrapper.findComponent(ViewerFeedback).exists()).toBe(true);
+  });
+
+  it('keeps the artwork clear by moving chapters and settings into the dock', () => {
+    const wrapper = mountViewer();
+
+    expect(wrapper.find('.vp-dock').exists()).toBe(true);
+    expect(wrapper.findComponent(ViewerChapterNav).exists()).toBe(true);
+    // The floating chrome that used to cover the stage is gone.
+    expect(wrapper.find('.vp-fab').exists()).toBe(false);
+    expect(wrapper.find('.vp-stage__counter').exists()).toBe(false);
   });
 
   it('no longer mounts a blocking onboarding modal', () => {

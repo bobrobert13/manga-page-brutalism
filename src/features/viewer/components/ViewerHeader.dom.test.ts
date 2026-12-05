@@ -16,10 +16,6 @@ describe('ViewerHeader', () => {
         mangaTitle: 'BERSERK',
         chapterTitle: 'El fin de un viaje',
         chapterNumber: 374,
-        prevChapterHref: '/titulo/berserk/373',
-        nextChapterHref: '/titulo/berserk/375',
-        prevChapterLabel: 'Cap. 373',
-        nextChapterLabel: 'Cap. 375',
         ...(onClose ? { onClose } : {}),
       },
       global: { provide: viewerProvide(state) },
@@ -33,17 +29,19 @@ describe('ViewerHeader', () => {
     wrappers.clear();
   });
 
-  it('renders chapter navigation and current mode semantics', () => {
+  it('renders the mode tabs and current mode semantics', () => {
     const { wrapper } = setup();
 
     expect(wrapper.text()).toContain('BERSERK');
-    expect(wrapper.get('[title="Capítulo anterior"]').attributes('href')).toBe(
-      '/titulo/berserk/373'
-    );
-    expect(wrapper.get('[title="Capítulo siguiente"]').attributes('href')).toBe(
-      '/titulo/berserk/375'
-    );
     expect(wrapper.get('[role="tab"][aria-selected="true"]').text()).toBe('Página');
+  });
+
+  it('leaves chapter navigation to the dock, not the header', () => {
+    const { wrapper } = setup();
+
+    expect(wrapper.find('[data-tour="chapter"]').exists()).toBe(false);
+    expect(wrapper.find('[title="Capítulo anterior"]').exists()).toBe(false);
+    expect(wrapper.find('[title="Capítulo siguiente"]').exists()).toBe(false);
   });
 
   it('changes mode and reports feedback from a tab click', async () => {

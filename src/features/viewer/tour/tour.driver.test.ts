@@ -12,6 +12,7 @@ const PLAN: ViewerTourPlanItem[] = [
     side: 'bottom',
     align: 'center',
     mode: null,
+    openSettings: false,
   },
   {
     id: 'page',
@@ -21,6 +22,7 @@ const PLAN: ViewerTourPlanItem[] = [
     side: 'right',
     align: 'center',
     mode: 'page',
+    openSettings: false,
   },
 ];
 

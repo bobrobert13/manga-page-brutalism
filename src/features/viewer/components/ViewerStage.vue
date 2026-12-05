@@ -273,11 +273,11 @@ function shouldRender(n: number): boolean {
 .vp-stage {
   position: relative;
   width: 100%;
-  height: calc(100vh - 56px - 59px);
-  height: calc(100dvh - 56px - 59px);
+  /* Fills whatever the shell gives it: the dock sets its own height, so this
+     never has to know the header or footer measurements. */
+  height: 100%;
   overflow: hidden;
   background: var(--color-paper);
-  border-bottom: 3px solid var(--color-ink);
 }
 .vp-stage--zoom .vp-stage__cascade {
   transform: scale(1.4);

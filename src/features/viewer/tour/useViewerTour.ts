@@ -40,6 +40,8 @@ export interface ViewerTourOptions {
   viewportWidth?: () => number;
   /** Lets playback stop instead of advancing pages behind the spotlight. */
   onActiveChange?: (active: boolean) => void;
+  /** Fired when a step needs UI revealed before it can be shown honestly. */
+  onStepReveal?: (item: ViewerTourPlanItem) => void;
 }
 
 export interface ViewerTour {
@@ -79,8 +81,8 @@ export function useViewerTour(options: ViewerTourOptions): ViewerTour {
   }
 
   function applyStepMode(item: ViewerTourPlanItem): void {
-    if (item.mode === null || state.mode.value === item.mode) return;
-    state.setMode(item.mode);
+    if (item.mode !== null && state.mode.value !== item.mode) state.setMode(item.mode);
+    if (item.openSettings) options.onStepReveal?.(item);
   }
 
   function onExit(reason: ViewerTourExitReason): void {

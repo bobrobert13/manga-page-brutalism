@@ -46,12 +46,16 @@ describe('ViewerIndicator', () => {
     expect(state.goToPage).toHaveBeenCalledWith(page);
   });
 
-  it('renders only edge progress in cascade mode', async () => {
+  it('keeps a legible page readout in cascade instead of an empty bar', async () => {
     const { state, wrapper } = setup();
     state.mode.value = READING_MODE.cascade;
     await nextTick();
 
+    // Cascade advances by scrolling, so there are no step buttons…
     expect(wrapper.find('[data-nav="prev"]').exists()).toBe(false);
-    expect(wrapper.get('.vp-indicator__edge-fill').attributes('style')).toContain('50%');
+    expect(wrapper.find('[data-nav="next"]').exists()).toBe(false);
+    // …but the position and progress still read.
+    expect(wrapper.get('.vp-indicator__chip--readout').text()).toContain('2');
+    expect(wrapper.get('.vp-indicator__chip-fill').attributes('style')).toContain('50%');
   });
 });

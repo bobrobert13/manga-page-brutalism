@@ -47,6 +47,7 @@ export function resolveViewerTourPlan(options: ViewerTourPlanOptions): ViewerTou
       side: placement.side,
       align: placement.align,
       mode: step.mode,
+      openSettings: step.openSettings === true,
     };
   });
 }

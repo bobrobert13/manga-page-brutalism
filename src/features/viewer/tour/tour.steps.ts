@@ -26,8 +26,8 @@ export const VIEWER_TOUR_STEPS: readonly ViewerTourStep[] = [
     anchor: 'chapter',
     mode: null,
     placement: {
-      compact: { side: 'bottom', align: 'center' },
-      wide: { side: 'bottom', align: 'center' },
+      compact: { side: 'top', align: 'center' },
+      wide: { side: 'top', align: 'start' },
     },
     buildCopy: (context) => ({
       title: 'Capítulo y progreso',
@@ -98,14 +98,16 @@ export const VIEWER_TOUR_STEPS: readonly ViewerTourStep[] = [
     id: 'controls',
     anchor: 'controls',
     mode: null,
+    openSettings: true,
     placement: {
-      compact: { side: 'left', align: 'start' },
+      // The panel occupies the lower half, so the popover stays clear of it.
+      compact: { side: 'top', align: 'end' },
       wide: { side: 'left', align: 'center' },
     },
     buildCopy: () => ({
       title: 'Ajustes de lectura',
       description:
-        'AUTO reproduce el capítulo solo. También zoom, tema claro u oscuro y pantalla completa.',
+        'AUTO reproduce el capítulo solo. También zoom, tema claro u oscuro, pantalla completa y la guía.',
     }),
   },
   {

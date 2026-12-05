@@ -52,6 +52,8 @@ export interface ViewerTourStep {
   anchor: TourAnchorId;
   /** Reading mode applied while the step is on screen, if any. */
   mode: ReadingMode | null;
+  /** Opens the settings panel so the reader sees what is inside it. */
+  openSettings?: boolean;
   placement: ViewerTourPlacementSet;
   buildCopy: (context: ViewerTourCopyContext) => ViewerTourCopy;
 }
@@ -64,6 +66,8 @@ export interface ViewerTourPlanItem extends ViewerTourCopy {
   side: TourSide;
   align: TourAlign;
   mode: ReadingMode | null;
+  /** True when entering this step should reveal the settings panel. */
+  openSettings: boolean;
 }
 
 export interface ViewerTourPlanOptions {

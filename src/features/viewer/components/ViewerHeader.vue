@@ -6,10 +6,6 @@ const props = defineProps<{
   mangaTitle: string;
   chapterTitle: string;
   chapterNumber: number;
-  prevChapterHref?: string | null;
-  nextChapterHref?: string | null;
-  prevChapterLabel?: string | null;
-  nextChapterLabel?: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -66,27 +62,6 @@ function onTabKeydown(e: KeyboardEvent, idx: number) {
       </button>
     </div>
 
-    <nav class="vp-header__chapters" aria-label="Navegación entre capítulos" data-tour="chapter">
-      <a
-        v-if="props.prevChapterHref"
-        :href="props.prevChapterHref"
-        class="vp-header__chapter"
-        :aria-label="'Capítulo anterior: ' + (props.prevChapterLabel || '')"
-        title="Capítulo anterior"
-      >
-        ‹
-      </a>
-      <a
-        v-if="props.nextChapterHref"
-        :href="props.nextChapterHref"
-        class="vp-header__chapter"
-        :aria-label="'Capítulo siguiente: ' + (props.nextChapterLabel || '')"
-        title="Capítulo siguiente"
-      >
-        ›
-      </a>
-    </nav>
-
     <button
       type="button"
       class="vp-header__close"
@@ -102,8 +77,7 @@ function onTabKeydown(e: KeyboardEvent, idx: number) {
 
 <style scoped>
 .vp-header {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 50;
   display: flex;
   align-items: center;
@@ -216,4 +190,3 @@ function onTabKeydown(e: KeyboardEvent, idx: number) {
   }
 }
 </style>
-e>

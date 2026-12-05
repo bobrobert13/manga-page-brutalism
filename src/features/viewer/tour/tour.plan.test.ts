@@ -75,9 +75,23 @@ describe('viewer tour plan', () => {
     });
   });
 
-  it('flips the controls popover from below the target on compact to its left', () => {
-    expect(plan(360).find((step) => step.id === 'controls')).toMatchObject({ side: 'left' });
+  it('anchors the chapter step to the dock, pointing upward', () => {
+    expect(plan(360).find((step) => step.id === 'chapter')).toMatchObject({ side: 'top' });
+    expect(plan(1280).find((step) => step.id === 'chapter')).toMatchObject({ side: 'top' });
+  });
+
+  it('keeps the settings popover clear of the panel it opens', () => {
+    // The panel fills the lower half on compact, so the copy stays above it.
+    expect(plan(360).find((step) => step.id === 'controls')).toMatchObject({ side: 'top' });
     expect(plan(1280).find((step) => step.id === 'controls')).toMatchObject({ side: 'left' });
+  });
+
+  it('opens the settings panel on the step that describes it', () => {
+    const controls = plan(390).find((step) => step.id === 'controls');
+    const others = plan(390).filter((step) => step.id !== 'controls');
+
+    expect(controls?.openSettings).toBe(true);
+    for (const step of others) expect(step.openSettings).toBe(false);
   });
 
   it('drops steps whose anchor is absent but always keeps the stage steps', () => {
