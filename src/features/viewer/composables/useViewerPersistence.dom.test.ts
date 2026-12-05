@@ -28,7 +28,7 @@ describe('useViewerPersistence lifecycle', () => {
   });
 
   it('restores saved mode and page on mount', () => {
-    localStorage.setItem(key('mode'), READING_MODE.slider);
+    localStorage.setItem(STORAGE_KEYS.viewerMode, READING_MODE.slider);
     localStorage.setItem(key('page'), '2');
 
     const { result: state } = setup();
@@ -47,15 +47,43 @@ describe('useViewerPersistence lifecycle', () => {
     expect(state.currentIndex.value).toBe(0);
   });
 
-  it('writes reactive changes under the namespaced key', async () => {
+  it('keeps page progress per chapter but the mode global', async () => {
     const { result: state } = setup();
 
     state.setMode(READING_MODE.cascade);
     state.goToPage(3);
     await nextTick();
 
-    expect(localStorage.getItem(key('mode'))).toBe(READING_MODE.cascade);
+    // Progress belongs to this chapter…
     expect(localStorage.getItem(key('page'))).toBe('3');
+    // …but the reading mode is a preference, shared across chapters.
+    expect(localStorage.getItem(STORAGE_KEYS.viewerMode)).toBe(READING_MODE.cascade);
+  });
+
+  it('carries the chosen mode into the next chapter', () => {
+    localStorage.setItem(STORAGE_KEYS.viewerMode, READING_MODE.slider);
+
+    const { result: state } = setup();
+
+    // A different chapter mount reads the same preference, so it does not reset.
+    expect(state.mode.value).toBe(READING_MODE.slider);
+  });
+
+  it('prefers the standing mode over a legacy per-chapter value', () => {
+    localStorage.setItem(key('mode'), READING_MODE.cascade);
+    localStorage.setItem(STORAGE_KEYS.viewerMode, READING_MODE.slider);
+
+    const { result: state } = setup();
+
+    expect(state.mode.value).toBe(READING_MODE.slider);
+  });
+
+  it('still reads a legacy per-chapter mode when no preference exists yet', () => {
+    localStorage.setItem(key('mode'), READING_MODE.slider);
+
+    const { result: state } = setup();
+
+    expect(state.mode.value).toBe(READING_MODE.slider);
   });
 
   it('does not persist the modes the tour demonstrates', async () => {
@@ -67,12 +95,12 @@ describe('useViewerPersistence lifecycle', () => {
     state.setMode(READING_MODE.page);
     state.setMode(READING_MODE.slider);
     await nextTick();
-    expect(localStorage.getItem(key('mode'))).toBe(READING_MODE.cascade);
+    expect(localStorage.getItem(STORAGE_KEYS.viewerMode)).toBe(READING_MODE.cascade);
 
     setTourActive(false);
     state.setMode(READING_MODE.page);
     await nextTick();
-    expect(localStorage.getItem(key('mode'))).toBe(READING_MODE.page);
+    expect(localStorage.getItem(STORAGE_KEYS.viewerMode)).toBe(READING_MODE.page);
   });
 
   it('remains usable when storage access throws', async () => {

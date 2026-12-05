@@ -17,9 +17,26 @@ export const STORAGE_KEYS = {
   theme: 'inkpxl-theme',
   viewerOnboarded: 'inkpxl-viewer-onboarded',
   viewerPrefix: 'inkpxl-viewer',
+  /** Reading mode is a preference, so it outlives a single chapter. */
+  viewerMode: 'inkpxl-viewer-mode',
   viewerAutoScroll: 'inkpxl-viewer-auto-scroll',
   recentMangasPrefix: 'inkpxl-recent-mangas',
 } as const;
+
+/**
+ * Zoom steps, smallest to largest. `fit` is the baseline that nothing scales,
+ * and the two steps around it mean "acercar" and "alejar" are separate actions
+ * instead of a single on/off toggle.
+ */
+export const VIEWER_ZOOM = {
+  out: 0.8,
+  fit: 1,
+  in: 1.4,
+} as const;
+
+export const VIEWER_ZOOM_STEPS = [VIEWER_ZOOM.out, VIEWER_ZOOM.fit, VIEWER_ZOOM.in] as const;
+
+export type ViewerZoomScale = (typeof VIEWER_ZOOM_STEPS)[number];
 
 export const VIEWER_CONFIG = {
   defaultMode: READING_MODE.cascade,

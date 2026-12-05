@@ -1,6 +1,6 @@
 import { computed, ref, shallowRef } from 'vue';
 import { vi } from 'vitest';
-import { READING_MODE } from '@/config/index.config';
+import { READING_MODE, VIEWER_ZOOM, VIEWER_ZOOM_STEPS } from '@/config/index.config';
 import type { ViewerState } from '@/features/viewer/composables/useViewerState';
 import { VIEWER_PAGES } from './viewer';
 
@@ -12,7 +12,8 @@ export function createViewerStateMock(): ViewerState {
   const isFullscreen = ref(false);
   const isDark = ref(false);
   const isOnboardingVisible = ref(false);
-  const isZoomed = ref(false);
+  const zoom = ref<number>(VIEWER_ZOOM.fit);
+  const isZoomed = computed(() => zoom.value !== VIEWER_ZOOM.fit);
   const feedbackMessage = ref<string | null>(null);
   const feedbackType = ref<'info' | 'error' | 'success'>('info');
 
@@ -24,6 +25,7 @@ export function createViewerStateMock(): ViewerState {
     isFullscreen,
     isDark,
     isOnboardingVisible,
+    zoom,
     isZoomed,
     feedbackMessage,
     feedbackType,
@@ -50,8 +52,20 @@ export function createViewerStateMock(): ViewerState {
     toggleTheme: vi.fn(() => {
       isDark.value = !isDark.value;
     }),
+    zoomIn: vi.fn(() => {
+      const next = VIEWER_ZOOM_STEPS.find((step) => step > zoom.value);
+      if (next !== undefined) zoom.value = next;
+    }),
+    zoomOut: vi.fn(() => {
+      const smaller = VIEWER_ZOOM_STEPS.filter((step) => step < zoom.value);
+      const next = smaller[smaller.length - 1];
+      if (next !== undefined) zoom.value = next;
+    }),
+    resetZoom: vi.fn(() => {
+      zoom.value = VIEWER_ZOOM.fit;
+    }),
     toggleZoom: vi.fn(() => {
-      isZoomed.value = !isZoomed.value;
+      zoom.value = zoom.value === VIEWER_ZOOM.fit ? VIEWER_ZOOM.in : VIEWER_ZOOM.fit;
     }),
     requestTour: vi.fn(() => {
       isOnboardingVisible.value = true;

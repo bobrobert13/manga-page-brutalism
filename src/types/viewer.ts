@@ -29,6 +29,8 @@ export interface ViewerPage {
 
 export interface ViewerProps {
   mangaTitle: string;
+  /** Title slug, so the header can link back to the manga detail page. */
+  mangaSlug: string;
   chapterTitle: string;
   chapterNumber: number;
   totalPages: number;
@@ -66,7 +68,9 @@ export interface ViewerState {
   isDark: Ref<boolean>;
   /** Reader asked for guided help; the tour consumes and clears this flag. */
   isOnboardingVisible: Ref<boolean>;
-  isZoomed: Ref<boolean>;
+  /** Current zoom level. `fit` is the baseline; lower zooms out to see more page. */
+  zoom: Ref<number>;
+  isZoomed: ComputedRef<boolean>;
   feedbackMessage: Ref<string | null>;
   feedbackType: Ref<ViewerFeedbackType>;
   setMode: (mode: ReadingMode) => void;
@@ -75,6 +79,10 @@ export interface ViewerState {
   goPrev: () => boolean;
   toggleFullscreen: () => Promise<boolean>;
   toggleTheme: () => void;
+  zoomIn: () => void;
+  zoomOut: () => void;
+  resetZoom: () => void;
+  /** Kept for the pinch/double-tap gesture, which only knows "toggle". */
   toggleZoom: () => void;
   /** Raises the help flag; the guided tour consumes it and clears it again. */
   requestTour: () => void;

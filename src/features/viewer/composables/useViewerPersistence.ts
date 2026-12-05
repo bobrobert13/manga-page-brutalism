@@ -13,27 +13,45 @@ export function parseStoredPage(value: string | null): number | null {
   return Number.isSafeInteger(parsed) ? parsed : null;
 }
 
+/**
+ * Progress is per chapter; the reading mode is not.
+ *
+ * The mode is a preference about *how* someone reads, so it lives under its own
+ * global key and survives moving to the next chapter. Page progress stays
+ * namespaced by chapter, because that is what it describes.
+ */
 export function useViewerPersistence(state: ViewerState, storageKey: string): void {
-  const namespacedKey = (key: string) => `${STORAGE_KEYS.viewerPrefix}-${storageKey}-${key}`;
+  const progressKey = (key: string) => `${STORAGE_KEYS.viewerPrefix}-${storageKey}-${key}`;
 
-  function read(key: string): string | null {
+  function readKey(key: string): string | null {
     try {
-      return localStorage.getItem(namespacedKey(key));
+      return localStorage.getItem(key);
     } catch {
       return null;
     }
   }
 
-  function write(key: string, value: string): void {
+  function writeKey(key: string, value: string): void {
     try {
-      localStorage.setItem(namespacedKey(key), value);
+      localStorage.setItem(key, value);
     } catch {
       // Reader progress remains usable without persistence.
     }
   }
 
+  function read(key: string): string | null {
+    return readKey(progressKey(key));
+  }
+
+  function write(key: string, value: string): void {
+    writeKey(progressKey(key), value);
+  }
+
   onMounted(() => {
-    const savedMode = parseStoredMode(read('mode'));
+    // Mode first: a chapter's own legacy value should not override the reader's
+    // standing preference. The per-chapter key is only a pre-migration fallback.
+    const savedMode =
+      parseStoredMode(readKey(STORAGE_KEYS.viewerMode)) ?? parseStoredMode(read('mode'));
     if (savedMode) state.setMode(savedMode);
 
     const savedPage = parseStoredPage(read('page'));
@@ -44,7 +62,7 @@ export function useViewerPersistence(state: ViewerState, storageKey: string): vo
   // the reader's choice, so nothing is written until it ends.
   watch(state.mode, (mode) => {
     if (isTourActive()) return;
-    write('mode', mode);
+    writeKey(STORAGE_KEYS.viewerMode, mode);
   });
   watch(state.currentIndex, (index) => write('page', String(index)));
 }
