@@ -5,6 +5,7 @@ import vue from '@astrojs/vue';
 import tailwindcss from '@tailwindcss/vite';
 import node from '@astrojs/node';
 import clerk from '@clerk/astro';
+import { esUY } from '@clerk/localizations/es-UY';
 import { AUTH_CONFIG } from './src/config/domain/auth.config.ts';
 import { HTTP_CONFIG } from './src/config/domain/http.config.ts';
 import { SITE } from './src/config/ui/site.config.ts';
@@ -23,6 +24,8 @@ export default defineConfig({
   integrations: [
     vue(),
     clerk({
+      // es-UY matches the site's voseo voice; Clerk has no es-419 bundle.
+      localization: esUY,
       signInUrl: AUTH_CONFIG.routes.signIn,
       signUpUrl: AUTH_CONFIG.routes.signUp,
       signInFallbackRedirectUrl: AUTH_CONFIG.fallbackRedirect,
