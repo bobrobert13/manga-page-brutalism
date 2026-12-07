@@ -99,4 +99,28 @@
     color: var(--color-ink) !important;
     border-color: var(--color-ink) !important;
   }
+
+  /* Theme-aware text. The static appearance tokens in clerk-appearance.ts use
+     the light palette; on the dark theme those colors would be ink-on-ink
+     (invisible labels/hints/dividers), so re-point them at the theme vars. */
+  .cl-formFieldLabel,
+  .cl-formFieldHintText,
+  .cl-formFieldInputShowPasswordButton,
+  .cl-formResendCodeLink,
+  .cl-dividerText,
+  .cl-footerActionText,
+  .cl-footerActionLink,
+  .cl-identityPreviewText,
+  .cl-alertText {
+    color: var(--color-ink) !important;
+  }
+
+  .cl-dividerLine {
+    background-color: var(--color-ink) !important;
+  }
+
+  .cl-formFieldHintText,
+  .cl-dividerText {
+    opacity: 0.65 !important;
+  }
 }

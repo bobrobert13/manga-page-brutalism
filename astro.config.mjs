@@ -28,7 +28,6 @@ export default defineConfig({
       signInFallbackRedirectUrl: AUTH_CONFIG.fallbackRedirect,
       signUpFallbackRedirectUrl: AUTH_CONFIG.fallbackRedirect,
       afterSignOutUrl: AUTH_CONFIG.afterSignOut,
-      prefetchUI: false,
     }),
   ],
   output: 'server',
