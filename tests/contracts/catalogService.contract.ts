@@ -75,5 +75,17 @@ export function catalogServiceContract(name: string, createService: () => Catalo
       expect(related).toHaveLength(4);
       expect(related.some((manga) => manga.slug === current.slug)).toBe(false);
     });
+
+    it('indexes every title and chapter behind stable, unique paths', async () => {
+      const service = createService();
+      const entries = unwrap(await service.getSitemapEntries());
+      const locs = entries.map((entry) => entry.loc);
+
+      expect(locs).toContain('/');
+      expect(locs).toContain('/catalogo');
+      for (const manga of MANGAS) expect(locs).toContain(`/titulo/${manga.slug}`);
+      expect(locs).toContain('/titulo/berserk/374');
+      expect(new Set(locs).size).toBe(locs.length);
+    });
   });
 }

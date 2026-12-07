@@ -82,6 +82,84 @@ La fuente por defecto sigue siendo `fixture` hasta que un backend implemente est
 
 Clerk se ejecuta desde middleware. Las páginas protegidas usan `Astro.locals.auth()` y `useAccountService(Astro)`. Los datos personalizados envían `Cache-Control: private, no-store`; el catálogo público declara su política de caché en `HTTP_CONFIG`.
 
+## Visor
+
+El lector (`/titulo/[slug]/[chapter]`) es una isla Vue (`MangaViewer`) con tres modos de lectura. `cascade` es la contraparte del scroll vertical continuo de la referencia y el `defaultMode`; `page` y `slider` conservan su gesto propio.
+
+| Modo | Render | Gesto |
+|---|---|---|
+| `cascade` | columna vertical centrada (≤ `VIEWER_CONFIG.cascadeMaxWidthPx`) | scroll + hint inicial |
+| `page` | una página con transición | swipe / click de mitades / pinch y doble tap zoom |
+| `slider` | carrusel horizontal con snap | scroll horizontal |
+
+El contador vive en la barra inferior del dock (junto a los controles de página); la navegación de capítulos ocupa la fila superior del dock, con enlaces etiquetados. El chrome se auto-oculta solo en fullscreen tras `VIEWER_CONFIG.chromeIdleMs`.
+
+### Chrome en dos bandas
+
+El visor separa **estructura** de **preferencias** para que el arte nunca quede cubierto:
+
+| Banda | Contenido | Por qué |
+|---|---|---|
+| Header | Breadcrumb navegable, tabs de modo, Cerrar | Salir y cambiar *qué* se lee |
+| Stage | Solo el arte | Nada flotante encima |
+| Dock, fila 1 | Capítulo anterior / siguiente, etiquetados | Estructura, alcanzable con el pulgar |
+| Dock, fila 2 | Navegación de página + botón `Ajustes` | Tarea de lectura + preferencias |
+
+El breadcrumb del header es navegable: `Biblioteca` vuelve al catálogo, el título del manga vuelve a su ficha, y el capítulo actual es el final del rastro (`aria-current="page"`, sin enlace). En pantallas < 768px ocupa su propia fila en lugar de ocultarse, porque era la única vía de vuelta.
+
+Los cinco botones flotantes anteriores (AUTO, zoom, tema, pantalla, guía) se consolidaron en un único botón que abre `ViewerAutoScrollPanel`, ahora **panel de ajustes** con tres secciones: reproducción, vista y ayuda. En cascada no hay flechas de página —el gesto es scroll— así que la barra muestra un readout `n/total` con progreso en vez de quedar vacía.
+
+La fila de capítulos **cede altura según el modo** (`--vp-chapter-row`): en cascada mide 44px porque es la navegación principal; en página y slider baja a 38px y se compacta, porque ahí el objetivo táctil son las páginas.
+
+### Zoom
+
+Hay tres niveles (`VIEWER_ZOOM`: alejado 0.8, ajuste 1, acercado 1.4) expuestos como `zoom` en el estado, no como booleano. El panel ofrece `Alejar` y `Acercar` por separado más `Centrar` para volver a 1:1; el doble toque y el pinch siguen usando `toggleZoom`, que alterna entre ajuste y acercado.
+
+La escala se aplica a la **medida del contenido**, no al contenedor: en página y slider al ancho de la página, y en cascada al ancho de la columna. Escalar un contenedor al 100% de ancho no tiene efecto visible, porque el layout vuelve a resolver el ancho contra su padre.
+
+Persistencia: el **modo de lectura es una preferencia global** y vive en una **cookie** (`inkpxl-viewer-mode`), no en `localStorage`. La razón es de render: el modo decide qué rama del DOM se pinta dentro del stage, así que el servidor tiene que conocerlo antes del primer paint. `localStorage` no existe en el servidor, y leerlo en `onMounted` hacía que la página se sirviera en el modo por defecto y saltara al del lector tras hidratar.
+
+El flujo es:
+
+1. La ruta lee la cookie con `Astro.cookies.get()` y pasa `initialMode` ya resuelto al island.
+2. El island pinta ese modo desde el servidor; no hay nada que re-aplicar al montar.
+3. Al cambiar de modo, el cliente escribe la cookie para que la siguiente petición ya venga bien.
+
+La cookie gana en el mount, de modo que un HTML prefetcheado obsoleto se autocorrige; cuando coinciden no hay repaint. Un valor en la clave previa `inkpxl-viewer-mode` de `localStorage` se migra.
+
+El **progreso de página sigue siendo por capítulo** (`inkpxl-viewer-<storageKey>-page`) más query `?page=` (bidireccional, ver `useViewerPersistence` y `useViewerUrlSync`). Regla: no agregar valores a `READING_MODE` sin migrar `parseReadingMode` y sus tests, o los modos persistidos se perderían en silencio.
+
+### Tour guiado (`features/viewer/tour/`)
+
+El primer uso se explica con un tour de Driver.js, no con un modal. La capa de dominio es independiente del vendor:
+
+| Archivo | Rol |
+|---|---|
+| `tour.types.ts` | Contratos: pasos, plan resuelto, copia, etiquetas |
+| `tour.steps.ts` | El tour **como datos**: ancla, modo aplicado, placement y copy |
+| `tour.plan.ts` | Resolución pura: filtra anclas ausentes, elige placement por ancho |
+| `tour.anchors.ts` | Contrato `data-tour="<id>"`; un ancla ausente elimina su paso |
+| `tour.storage.ts` (+ `tour.version.ts`) | Flag "visto" versionado; subir `TOUR_VERSION` re-pregunta |
+| `tour.activity.ts` | Marca `html[data-viewer-tour="active"]` mientras corre |
+| `tour.driver.ts` | **Único** módulo que importa Driver.js, detrás del port `ViewerTourEngine` |
+| `useViewerTour.ts` | Coreografía: cuándo corre, aplica el modo real, restaura y persiste |
+
+Reglas del tour:
+
+- Cada paso de modo **cambia el modo real** del visor, para que el lector vea el gesto verdadero en vez de un diagrama.
+- Al salir (completar, saltar, Escape) se restaura el modo previo; el tour nunca deja al lector en otro modo.
+- Los modos que el tour demuestra **no se persisten** (`useViewerPersistence` los ignora mientras `isTourActive()`), porque son demostración, no elección.
+- Mientras corre, el tour es dueño del teclado: `useViewerKeyboard` no procesa atajos detrás del overlay.
+- El tour pausa el auto-scroll y es reversible siempre: `Saltar tour` está en cada paso, nunca es un `×` escondido.
+- Replay: `Ajustes → Ayuda → GUÍA`, y atajo `?`. El copy de capítulos sale de `chapterPosition`/`chapterTotal`, que la ruta Astro calcula.
+- Las anclas siguen el layout del dock: `chapter` y `controls` viven abajo y sus popovers apuntan hacia arriba (`side: 'top'`).
+- El paso de ajustes marca `openSettings` para que el panel se abra antes de señalarlo. Solo ocurre en ≥768px: en móvil el panel cubre casi toda la pantalla y el popover taparía el contenido que describe.
+
+Verificación manual del visor: 360/390px sin scroll horizontal, columna ≤ 880px a 1920px, fullscreen con auto-hide tras `chromeIdleMs`, y `?page=N` aterrizando en la página N. En el tour: los 7 pasos a 390px y 1440px, `Saltar tour` visible, y que el modo previo vuelva al salir.
+
+
+
+
 ## Validación
 
 Antes de entregar cambios:
@@ -91,5 +169,6 @@ npm run format:check
 npm run lint
 npm run check
 npm run test
+npm run test:coverage
 npm run build
 ```

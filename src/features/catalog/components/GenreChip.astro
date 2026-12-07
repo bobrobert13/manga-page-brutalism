@@ -22,7 +22,7 @@ const sizeClass =
 
 <a
   href={href}
-  aria-pressed={active ? 'true' : 'false'}
+  aria-current={active ? 'page' : undefined}
   class:list={['chip font-mono uppercase', sizeClass, active && 'bg-ink text-paper']}
 >
   {label}

@@ -74,7 +74,7 @@ describe('useViewerKeyboard', () => {
     state.isOnboardingVisible.value = true;
 
     press('Escape');
-    expect(state.dismissOnboarding).toHaveBeenCalledOnce();
+    expect(state.isOnboardingVisible.value).toBe(false);
     expect(back).not.toHaveBeenCalled();
 
     state.isFullscreen.value = true;

@@ -9,4 +9,5 @@ export const CATALOG_ENDPOINTS = {
   chapters: (slug: string) => `/mangas/${segment(slug)}/chapters`,
   chapterPageCount: (slug: string, chapter: string | number) =>
     `/mangas/${segment(slug)}/chapters/${segment(chapter)}/page-count`,
+  sitemap: '/sitemap',
 } as const;

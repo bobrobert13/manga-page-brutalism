@@ -2,14 +2,30 @@ import { shallowMount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 
 import MangaViewer from '@/features/viewer/components/MangaViewer.vue';
+import ViewerChapterNav from '@/features/viewer/components/ViewerChapterNav.vue';
 import ViewerControls from '@/features/viewer/components/ViewerControls.vue';
 import ViewerFeedback from '@/features/viewer/components/ViewerFeedback.vue';
 import ViewerIndicator from '@/features/viewer/components/ViewerIndicator.vue';
-import ViewerOnboarding from '@/features/viewer/components/ViewerOnboarding.vue';
 import ViewerStage from '@/features/viewer/components/ViewerStage.vue';
+
+// The real adapter touches the DOM through Driver.js; the island only needs it
+// to exist so the tour composable can be wired.
+vi.mock('@/features/viewer/tour/tour.driver', () => ({
+  createDriverTourEngine: () => ({
+    start: vi.fn(),
+    moveTo: vi.fn(),
+    replaceSteps: vi.fn(),
+    finish: vi.fn(),
+    destroy: vi.fn(),
+    isActive: () => false,
+  }),
+  toDriveSteps: () => [],
+  toExitReason: () => 'skipped',
+}));
 
 const PROPS = {
   mangaTitle: 'Berserk',
+  mangaSlug: 'berserk',
   chapterTitle: 'El espadachín negro',
   chapterNumber: 1,
   totalPages: 3,
@@ -36,25 +52,44 @@ describe('MangaViewer', () => {
       mangaTitle: PROPS.mangaTitle,
       chapterTitle: PROPS.chapterTitle,
       chapterNumber: PROPS.chapterNumber,
-      nextChapterHref: PROPS.nextChapterHref,
-      nextChapterLabel: PROPS.nextChapterLabel,
     });
-    expect(wrapper.get('.vp-stage__counter').text()).toBe('1/3');
     expect(wrapper.findComponent(ViewerStage).exists()).toBe(true);
     expect(wrapper.findComponent(ViewerIndicator).exists()).toBe(true);
     expect(wrapper.findComponent(ViewerControls).exists()).toBe(true);
-    expect(wrapper.findComponent(ViewerOnboarding).exists()).toBe(true);
     expect(wrapper.findComponent(ViewerFeedback).exists()).toBe(true);
   });
 
-  it('emits close when there is no history entry to return to', async () => {
-    vi.spyOn(history, 'length', 'get').mockReturnValue(1);
+  it('exposes the reader as the main landmark for the skip link', () => {
+    const wrapper = mountViewer();
+    const main = wrapper.get('main');
+
+    expect(main.attributes('id')).toBe('main');
+    expect(main.attributes('tabindex')).toBe('-1');
+  });
+
+  it('keeps the artwork clear by moving chapters and settings into the dock', () => {
     const wrapper = mountViewer();
 
-    wrapper.getComponent({ name: 'ViewerHeader' }).vm.$emit('close');
-    await wrapper.vm.$nextTick();
+    expect(wrapper.find('.vp-dock').exists()).toBe(true);
+    expect(wrapper.findComponent(ViewerChapterNav).exists()).toBe(true);
+    // The floating chrome that used to cover the stage is gone.
+    expect(wrapper.find('.vp-fab').exists()).toBe(false);
+    expect(wrapper.find('.vp-stage__counter').exists()).toBe(false);
+  });
 
-    expect(wrapper.emitted('close')).toHaveLength(1);
+  it('keeps the chapter row reachable in the dock on every mount', () => {
+    const wrapper = mountViewer();
+
+    // Cascade is the default mode; the compact trade-off is covered by the
+    // chapter-nav component's own test, where the prop is directly observable.
+    expect(wrapper.findComponent(ViewerChapterNav).exists()).toBe(true);
+  });
+
+  it('no longer mounts a blocking onboarding modal', () => {
+    const wrapper = mountViewer();
+
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
+    expect(document.body.querySelector('[aria-modal="true"]')).toBeNull();
   });
 
   it('returns through browser history when an entry is available', async () => {

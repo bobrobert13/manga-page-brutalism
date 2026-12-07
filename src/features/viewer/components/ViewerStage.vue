@@ -2,7 +2,12 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useInjectedViewerAutoScroll } from '@/features/viewer/composables/useViewerAutoScroll';
 import { useInjectedViewer } from '@/features/viewer/composables/useViewerState';
-import { AUTO_SCROLL_CONFIG, AUTO_SCROLL_MOTION, READING_MODE } from '@/config/index.config';
+import {
+  AUTO_SCROLL_CONFIG,
+  AUTO_SCROLL_MOTION,
+  READING_MODE,
+  VIEWER_CONFIG,
+} from '@/config/index.config';
 import { animateElementScroll, type ScrollAxis } from '@/features/viewer/lib/scroll-animation';
 
 const state = useInjectedViewer();
@@ -16,7 +21,7 @@ const pages = computed(() => state.pages.value);
 const isCascade = computed(() => state.mode.value === READING_MODE.cascade);
 const isPage = computed(() => state.mode.value === READING_MODE.page);
 const isSlider = computed(() => state.mode.value === READING_MODE.slider);
-const isZoom = computed(() => state.isZoomed.value);
+const zoom = computed(() => state.zoom.value);
 const currentPage = computed(() => pages.value[cur.value]);
 const pageTransitionMs = computed(() =>
   autoScroll.effectiveMotion.value === AUTO_SCROLL_MOTION.smooth
@@ -196,16 +201,28 @@ function shouldRender(n: number): boolean {
   <div
     ref="streamRef"
     class="vp-stage"
+    data-tour="stage"
     :class="{
-      'vp-stage--zoom': isZoom,
       'vp-stage--smooth': autoScroll.effectiveMotion.value === AUTO_SCROLL_MOTION.smooth,
     }"
-    :style="{ '--vp-page-transition-ms': pageTransitionMs + 'ms' }"
+    :style="{
+      '--vp-page-transition-ms': pageTransitionMs + 'ms',
+      '--vp-zoom': String(zoom),
+      '--vp-cascade-max': VIEWER_CONFIG.cascadeMaxWidthPx * zoom + 'px',
+    }"
     @pointerdown="onManualScrollIntent"
     @touchstart.passive="onManualScrollIntent"
     @wheel.passive="onManualScrollIntent"
   >
-    <div v-if="isCascade" class="vp-stage__cascade" @scroll="onCascadeScroll">
+    <div
+      v-if="isCascade"
+      class="vp-stage__cascade"
+      :style="{ '--vp-cascade-max': VIEWER_CONFIG.cascadeMaxWidthPx + 'px' }"
+      tabindex="0"
+      role="region"
+      aria-label="Páginas del capítulo"
+      @scroll="onCascadeScroll"
+    >
       <figure
         v-for="page in pages"
         :key="page.number"
@@ -244,6 +261,14 @@ function shouldRender(n: number): boolean {
         />
       </figure>
     </div>
+
+    <span v-if="isSlider && cur === 0" class="vp-stage__hint" aria-hidden="true"
+      >↔ deslizá para pasar</span
+    >
+
+    <span v-if="isCascade && cur === 0" class="vp-stage__hint" aria-hidden="true"
+      >↓ deslizá para leer</span
+    >
   </div>
 </template>
 
@@ -251,21 +276,9 @@ function shouldRender(n: number): boolean {
 .vp-stage {
   position: relative;
   width: 100%;
-  height: calc(100vh - 56px - 59px);
+  height: 100%;
   overflow: hidden;
   background: var(--color-paper);
-  border-bottom: 3px solid var(--color-ink);
-}
-.vp-stage--zoom .vp-stage__cascade {
-  transform: scale(1.4);
-  transform-origin: top center;
-}
-.vp-stage--zoom .vp-stage__slider .vp-page__slide {
-  width: calc(min(80vw, 600px) * 1.4);
-}
-.vp-stage--zoom .vp-page-frame--page {
-  transform: scale(1.4);
-  transform-origin: center center;
 }
 
 /* Cascade */
@@ -274,7 +287,10 @@ function shouldRender(n: number): boolean {
   flex-direction: column;
   gap: 12px;
   padding: 12px;
-  max-width: 900px;
+  /* The column is the one element in this mode with a real width constraint, so
+     the scale belongs here: it widens past the container when zooming out. */
+  width: calc(100% * var(--vp-zoom, 1));
+  max-width: var(--vp-cascade-max, 880px);
   margin: 0 auto;
   height: 100%;
   overflow-y: auto;
@@ -311,7 +327,9 @@ function shouldRender(n: number): boolean {
   place-items: center;
 }
 .vp-stage__page .vp-page-frame--page {
-  width: min(92vw, 720px);
+  /* Zoom scales the page box itself: scaling a 100%-wide container is a no-op,
+     because layout re-resolves the width back to its parent. */
+  width: min(calc(92vw * var(--vp-zoom, 1)), calc(720px * var(--vp-zoom, 1)));
   aspect-ratio: 3 / 4;
   max-height: 86vh;
   border: 3px solid var(--color-ink);
@@ -380,7 +398,7 @@ function shouldRender(n: number): boolean {
 .vp-stage__slider .vp-page__slide {
   flex: 0 0 auto;
   scroll-snap-align: center;
-  width: min(80vw, 600px);
+  width: min(calc(80vw * var(--vp-zoom, 1)), calc(600px * var(--vp-zoom, 1)));
   height: calc(100% - 24px);
   border: 3px solid var(--color-ink);
   box-shadow: 6px 6px 0 0 var(--color-ink);
@@ -399,6 +417,13 @@ function shouldRender(n: number): boolean {
 @media (min-width: 1024px) {
   .vp-stage__page .vp-page-frame--page {
     box-shadow: 12px 12px 0 0 var(--color-ink);
+  }
+}
+
+@media (max-width: 479px) {
+  .vp-stage__cascade {
+    gap: 8px;
+    padding: 8px;
   }
 }
 </style>

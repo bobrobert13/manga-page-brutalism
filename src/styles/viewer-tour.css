@@ -1,0 +1,227 @@
+/* =============================================================================
+ * Viewer tour — Driver.js skinned in the INK/PXL brutalist system.
+ * Loaded by the tour adapter only; nothing here ships to the reader until the
+ * guide actually starts. Every rule is scoped to `.vp-tour-popover` so the
+ * vendor defaults never leak into other surfaces.
+ * ========================================================================== */
+
+.driver-active .driver-overlay {
+  fill: var(--color-ink);
+  opacity: 0.72;
+}
+
+.driver-popover.vp-tour-popover {
+  --driver-popover-font-family: var(--font-body);
+
+  inset: auto;
+  width: min(320px, calc(100vw - 24px));
+  max-width: none;
+  min-width: 0;
+  padding: 0;
+  overflow: visible;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border: 3px solid var(--color-ink);
+  border-radius: 0;
+  box-shadow: 8px 8px 0 0 var(--color-red);
+  font-family: var(--font-body);
+}
+
+/* A hard ink edge marks the top of every panel, like a chapter opener. */
+.driver-popover.vp-tour-popover::before {
+  content: "";
+  position: absolute;
+  inset: -3px -3px auto;
+  height: 6px;
+  background: var(--color-red);
+  border: 3px solid var(--color-ink);
+  border-bottom: 0;
+  pointer-events: none;
+}
+
+.driver-popover.vp-tour-popover .driver-popover-title {
+  margin: 0;
+  /* The skip control floats at the top-right; the title reserves its footprint
+     so the description below keeps the full measure instead of colliding. */
+  padding: 18px 112px 0 16px;
+  min-height: 62px;
+  box-sizing: border-box;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+}
+
+.driver-popover.vp-tour-popover .driver-popover-description {
+  margin: 8px 0 0;
+  padding: 0 16px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--color-ink);
+}
+
+/* Numerals and step counters read as instrument values, not prose. */
+.driver-popover.vp-tour-popover .driver-popover-progress-text {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--color-ink);
+  opacity: 0.65;
+}
+
+.driver-popover.vp-tour-popover .driver-popover-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 12px 16px 16px;
+  border-top: 3px solid var(--color-ink);
+}
+
+.driver-popover.vp-tour-popover .driver-popover-navigation-btns {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 0;
+}
+
+.driver-popover.vp-tour-popover .driver-popover-footer-btn {
+  appearance: none;
+  min-height: 44px;
+  padding: 8px 12px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border: 3px solid var(--color-ink);
+  border-radius: 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.driver-popover.vp-tour-popover .driver-popover-footer-btn + .driver-popover-footer-btn {
+  margin-inline-start: -3px;
+}
+
+.driver-popover.vp-tour-popover .driver-popover-footer-btn:hover,
+.driver-popover.vp-tour-popover .driver-popover-footer-btn:focus-visible {
+  background: var(--color-ink);
+  color: var(--color-paper);
+  outline: none;
+}
+
+.driver-popover.vp-tour-popover .driver-popover-footer-btn:focus-visible {
+  outline: 3px solid var(--color-red);
+  outline-offset: 2px;
+}
+
+/* The forward action carries the accent: it is the only filled control. */
+.driver-popover.vp-tour-popover .driver-popover-next-btn {
+  background: var(--color-red);
+  color: var(--color-paper);
+  border-color: var(--color-ink);
+}
+
+.driver-popover.vp-tour-popover .driver-popover-next-btn:hover,
+.driver-popover.vp-tour-popover .driver-popover-next-btn:focus-visible {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.driver-popover.vp-tour-popover .driver-popover-btn-disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* "Skip" is a real control, always reachable, never a tiny × in a corner. */
+.driver-popover.vp-tour-popover .driver-popover-close-btn {
+  all: unset;
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0 8px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border: 3px solid var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.driver-popover.vp-tour-popover .driver-popover-close-btn:hover,
+.driver-popover.vp-tour-popover .driver-popover-close-btn:focus-visible {
+  background: var(--color-yellow);
+  color: var(--color-ink);
+  outline: 3px solid var(--color-red);
+  outline-offset: 2px;
+}
+
+.driver-popover.vp-tour-popover .driver-popover-arrow {
+  border-width: 8px;
+  border-color: transparent;
+}
+
+.driver-popover.vp-tour-popover .driver-popover-arrow-side-left {
+  border-width: 8px 0 8px 8px;
+  border-left-color: var(--color-paper);
+}
+
+.driver-popover.vp-tour-popover .driver-popover-arrow-side-right {
+  border-width: 8px 8px 8px 0;
+  border-right-color: var(--color-paper);
+}
+
+.driver-popover.vp-tour-popover .driver-popover-arrow-side-top {
+  border-width: 8px 8px 0;
+  border-top-color: var(--color-paper);
+}
+
+.driver-popover.vp-tour-popover .driver-popover-arrow-side-bottom {
+  border-width: 0 8px 8px;
+  border-bottom-color: var(--color-paper);
+}
+
+@media (max-width: 767px) {
+  .driver-popover.vp-tour-popover {
+    width: min(320px, calc(100vw - 24px));
+    box-shadow: 6px 6px 0 0 var(--color-red);
+  }
+
+  .driver-popover.vp-tour-popover .driver-popover-title {
+    font-size: 18px;
+    padding-top: 16px;
+  }
+
+  .driver-popover.vp-tour-popover .driver-popover-description {
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .driver-popover.vp-tour-popover .driver-popover-footer-btn {
+    transition: none;
+  }
+}

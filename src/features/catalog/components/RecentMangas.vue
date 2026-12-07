@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue';
 import { ROUTES } from '@/config/index.config';
 import { readRecentMangas } from '@/features/catalog/composables/useRecentMangas';
+import CoverWatermark from '@ui/effects/CoverWatermark.vue';
 import type { RecentManga } from '@/types/recent-manga';
 
 const props = defineProps<{ userId: string }>();
@@ -53,15 +54,9 @@ onMounted(() => {
             class="absolute inset-0 pointer-events-none"
             :class="`pat-${item.manga.coverPattern}`"
           ></div>
-          <div class="absolute inset-0 grid place-items-center">
-            <span
-              class="font-display text-5xl md:text-7xl text-white/20 transition-colors group-hover:text-white/40"
-            >
-              {{ item.manga.acronym }}
-            </span>
-          </div>
+          <CoverWatermark :text="item.manga.acronym" />
           <span
-            class="absolute bottom-2 left-2 bg-yellow text-ink font-mono text-[9px] uppercase tracking-[0.12em] px-2 py-1"
+            class="absolute bottom-2 left-2 bg-yellow text-brand-ink font-mono text-[9px] uppercase tracking-[0.12em] px-2 py-1"
           >
             Cap. {{ item.chapterNumber }}
           </span>

@@ -4,8 +4,9 @@ import Marquee from '@ui/effects/Marquee.astro';
 import SiteHeader from '@ui/navigators/SiteHeader.astro';
 import SiteFooter from '@ui/navigators/SiteFooter.astro';
 import CatalogBrowser from '@features/catalog/components/CatalogBrowser.vue';
-import { HTTP_CONFIG } from '@/config/index.config';
+import { HTTP_CONFIG, SITE } from '@/config/index.config';
 import { useConfiguredCatalogService } from '@/composables/services/catalog';
+import { buildCatalogItemList } from '@/features/seo/lib/jsonld';
 
 // SSR-friendly: serialize data so the Vue island can hydrate without a re-fetch.
 const catalogService = useConfiguredCatalogService();
@@ -18,12 +19,23 @@ if (!mangasResult.ok || !genresResult.ok) {
 }
 const initialMangas = [...mangasResult.data];
 const genreList = [...genresResult.data];
-Astro.response.headers.set('Cache-Control', HTTP_CONFIG.cacheControl.publicCatalog);
+
+// The header renders a signed-in UserButton, so a personalized response must
+// never be cached publicly.
+const userId = typeof Astro.locals.auth === 'function' ? Astro.locals.auth().userId : null;
+Astro.response.headers.set(
+  'Cache-Control',
+  userId ? HTTP_CONFIG.cacheControl.private : HTTP_CONFIG.cacheControl.publicCatalog
+);
+
+const siteUrl = (Astro.site ?? new URL(SITE.url)).toString();
+const jsonLd = buildCatalogItemList(siteUrl, initialMangas);
 ---
 
 <BaseLayout
   title="Catálogo"
   description="Explora las 12,400+ obras de INK/PXL: mangas japoneses, cómics americanos, webtoons y novelas ligeras. Filtros en vivo."
+  jsonLd={jsonLd}
 >
   <Marquee />
   <SiteHeader active="biblioteca" />
@@ -40,7 +52,7 @@ Astro.response.headers.set('Cache-Control', HTTP_CONFIG.cacheControl.publicCatal
             — INK/PXL
           </span>
           <span class="w-6 h-px bg-ink" aria-hidden="true"></span>
-          <span class="font-mono text-[11px] uppercase tracking-[0.22em] text-[var(--color-red)]">
+          <span class="font-mono text-[11px] uppercase tracking-[0.22em] text-red-text">
             12.4K títulos
           </span>
         </div>
@@ -49,12 +61,10 @@ Astro.response.headers.set('Cache-Control', HTTP_CONFIG.cacheControl.publicCatal
           Catálogo
         </h1>
 
-        <div
-          class="flex flex-wrap items-center gap-2 mt-4 pb-6 text-sm md:text-base leading-snug max-w-2xl font-medium"
-        >
+        <div class="flex flex-wrap items-center gap-2 mt-4 pb-6 text-sm md:text-base leading-snug max-w-2xl font-medium">
           <span class="bg-ink text-paper px-2 py-0.5 -rotate-1 text-xs">Mangas</span>
           <span>japoneses ·</span>
-          <span class="bg-yellow px-2 py-0.5 text-xs font-bold">Cómics</span>
+          <span class="bg-yellow text-brand-ink px-2 py-0.5 text-xs font-bold">Cómics</span>
           <span>americanos · Webtoons · Novelas ligeras</span>
         </div>
       </div>

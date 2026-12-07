@@ -1,0 +1,10 @@
+# Normalize line endings: the repo (and Prettier's `endOfLine: "lf"`) is LF.
+# Without this, Windows checkouts with core.autocrlf=true produce CRLF and
+# `npm run format:check` fails on untouched files.
+* text=auto eol=lf
+
+# Binary assets must never be normalized.
+*.png binary
+*.woff binary
+*.woff2 binary
+*.ico binary

@@ -3,10 +3,11 @@ import { createServiceError } from '@/composables/services/shared/service-error'
 import { toServiceError } from '@/composables/services/shared/service-error.mapper';
 import { failure, success, type ServiceResult } from '@/composables/services/shared/service-result';
 import type { Chapter, Genre, Manga } from '@/types/manga';
+import type { SitemapEntry } from '@/types/seo';
 import { CATALOG_CONFIG } from '@/config/index.config';
 import type { CatalogService, ServiceRequestOptions } from './catalog-service.contract';
 import { CATALOG_ENDPOINTS } from './catalog.endpoints';
-import { isChapter, isGenre, isManga } from './catalog.mapper';
+import { isChapter, isGenre, isManga, isSitemapEntry } from './catalog.mapper';
 import { selectFeatured, selectRelated, selectTrending } from './catalog.queries';
 
 type TokenProvider = () => string | null | undefined | Promise<string | null | undefined>;
@@ -86,6 +87,13 @@ export function useCatalogService(options: CatalogServiceOptions = {}): CatalogS
     async getRelated(manga, limit = CATALOG_CONFIG.relatedLimit, request) {
       const result = await service.getAll(request);
       return result.ok ? success(selectRelated(result.data, manga, limit)) : result;
+    },
+    getSitemapEntries(request) {
+      return getRequest(
+        CATALOG_ENDPOINTS.sitemap,
+        (value): value is SitemapEntry[] => Array.isArray(value) && value.every(isSitemapEntry),
+        request
+      );
     },
   };
 

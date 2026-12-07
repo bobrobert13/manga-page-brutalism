@@ -8,7 +8,7 @@ import {
   shallowRef,
   type InjectionKey,
 } from 'vue';
-import { STORAGE_KEYS, VIEWER_CONFIG } from '@/config/index.config';
+import { STORAGE_KEYS, VIEWER_CONFIG, VIEWER_ZOOM, VIEWER_ZOOM_STEPS } from '@/config/index.config';
 import type { ReadingMode } from '@/config/index.config';
 import type { ViewerFeedbackType, ViewerPage, ViewerState } from '@/types/viewer';
 
@@ -32,7 +32,8 @@ export function useViewerState(
     typeof document !== 'undefined' ? document.documentElement.dataset.theme === 'dark' : false
   );
   const isOnboardingVisible = ref(false);
-  const isZoomed = ref(false);
+  const zoom = ref<number>(VIEWER_ZOOM.fit);
+  const isZoomed = computed(() => zoom.value !== VIEWER_ZOOM.fit);
   const feedbackMessage = ref<string | null>(null);
   const feedbackType = ref<ViewerFeedbackType>('info');
   let feedbackTimer: ReturnType<typeof setTimeout> | null = null;
@@ -87,17 +88,28 @@ export function useViewerState(
     }
   }
 
-  function toggleZoom(): void {
-    isZoomed.value = !isZoomed.value;
+  function zoomIn(): void {
+    const next = VIEWER_ZOOM_STEPS.find((step) => step > zoom.value);
+    if (next !== undefined) zoom.value = next;
   }
 
-  function dismissOnboarding(): void {
-    isOnboardingVisible.value = false;
-    try {
-      localStorage.setItem(STORAGE_KEYS.viewerOnboarded, '1');
-    } catch {
-      // Onboarding persistence is optional.
-    }
+  function zoomOut(): void {
+    const smaller = VIEWER_ZOOM_STEPS.filter((step) => step < zoom.value);
+    const next = smaller[smaller.length - 1];
+    if (next !== undefined) zoom.value = next;
+  }
+
+  function resetZoom(): void {
+    zoom.value = VIEWER_ZOOM.fit;
+  }
+
+  /** Gestures (double tap, pinch) only have two outcomes: fit or closer. */
+  function toggleZoom(): void {
+    zoom.value = zoom.value === VIEWER_ZOOM.fit ? VIEWER_ZOOM.in : VIEWER_ZOOM.fit;
+  }
+
+  function requestTour(): void {
+    isOnboardingVisible.value = true;
   }
 
   function showFeedback(message: string, type: ViewerFeedbackType = 'info'): void {
@@ -124,6 +136,7 @@ export function useViewerState(
     isFullscreen,
     isDark,
     isOnboardingVisible,
+    zoom,
     isZoomed,
     feedbackMessage,
     feedbackType,
@@ -133,8 +146,11 @@ export function useViewerState(
     goPrev,
     toggleFullscreen,
     toggleTheme,
+    zoomIn,
+    zoomOut,
+    resetZoom,
     toggleZoom,
-    dismissOnboarding,
+    requestTour,
     showFeedback,
     clearFeedback,
   };

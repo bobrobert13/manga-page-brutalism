@@ -29,6 +29,8 @@ export interface ViewerPage {
 
 export interface ViewerProps {
   mangaTitle: string;
+  /** Title slug, so the header can link back to the manga detail page. */
+  mangaSlug: string;
   chapterTitle: string;
   chapterNumber: number;
   totalPages: number;
@@ -39,6 +41,10 @@ export interface ViewerProps {
   recentManga?: Manga | null;
   initialMode?: ReadingMode;
   storageKey?: string;
+  /** 1-based position of this chapter inside the title, for the guided tour. */
+  chapterPosition?: number;
+  /** Total chapters in the title, for the guided tour. 0 when unknown. */
+  chapterTotal?: number;
   /** Slug of the previous chapter, or null if this is the first. */
   prevChapterHref?: string | null;
   /** Slug of the next chapter, or null if this is the latest. */
@@ -60,8 +66,11 @@ export interface ViewerState {
   totalPages: Ref<number>;
   isFullscreen: Ref<boolean>;
   isDark: Ref<boolean>;
+  /** Reader asked for guided help; the tour consumes and clears this flag. */
   isOnboardingVisible: Ref<boolean>;
-  isZoomed: Ref<boolean>;
+  /** Current zoom level. `fit` is the baseline; lower zooms out to see more page. */
+  zoom: Ref<number>;
+  isZoomed: ComputedRef<boolean>;
   feedbackMessage: Ref<string | null>;
   feedbackType: Ref<ViewerFeedbackType>;
   setMode: (mode: ReadingMode) => void;
@@ -70,8 +79,13 @@ export interface ViewerState {
   goPrev: () => boolean;
   toggleFullscreen: () => Promise<boolean>;
   toggleTheme: () => void;
+  zoomIn: () => void;
+  zoomOut: () => void;
+  resetZoom: () => void;
+  /** Kept for the pinch/double-tap gesture, which only knows "toggle". */
   toggleZoom: () => void;
-  dismissOnboarding: () => void;
+  /** Raises the help flag; the guided tour consumes it and clears it again. */
+  requestTour: () => void;
   showFeedback: (message: string, type?: ViewerFeedbackType) => void;
   clearFeedback: () => void;
 }

@@ -1,0 +1,54 @@
+---
+/**
+ * /readlist — saved titles. The list lives in localStorage, so this page is a
+ * shell that hands the catalog to the island; no account is required to browse.
+ */
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Marquee from '@ui/effects/Marquee.astro';
+import SiteHeader from '@ui/navigators/SiteHeader.astro';
+import SiteFooter from '@ui/navigators/SiteFooter.astro';
+import ReadingList from '@features/catalog/components/ReadingList.vue';
+import { HTTP_CONFIG } from '@/config/index.config';
+import { useConfiguredCatalogService } from '@/composables/services/catalog';
+
+export const prerender = false;
+
+const catalogResult = await useConfiguredCatalogService().getAll();
+if (!catalogResult.ok) {
+  return new Response(null, { status: catalogResult.error.status ?? 503 });
+}
+
+const mangas = [...catalogResult.data];
+const userId = typeof Astro.locals.auth === 'function' ? Astro.locals.auth().userId : null;
+const scope = userId ?? 'guest';
+
+Astro.response.headers.set('Cache-Control', HTTP_CONFIG.cacheControl.private);
+---
+
+<BaseLayout
+  title="Mi lista de lectura"
+  description="Los títulos que guardaste, a mano y sin buscar entre el catálogo completo."
+  noindex
+>
+  <Marquee />
+  <SiteHeader active="biblioteca" />
+
+  <main
+    id="main"
+    class="px-6 md:px-12 py-10 md:py-16 grid-bg border-b-[3px] border-ink min-h-[60vh]"
+  >
+    <div class="rise d1">
+      <p class="font-mono text-[11px] uppercase tracking-[0.22em] text-muted">/readlist</p>
+      <h1 class="font-display text-[clamp(2.4rem,6vw,5rem)] tracking-tighter leading-[0.85] mt-2">
+        Mi lista
+      </h1>
+      <div class="w-12 h-[3px] bg-red mt-4" aria-hidden="true"></div>
+    </div>
+
+    <div class="mt-10">
+      <ReadingList client:visible scope={scope} mangas={mangas} />
+    </div>
+  </main>
+
+  <SiteFooter />
+</BaseLayout>

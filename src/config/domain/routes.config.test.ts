@@ -7,6 +7,9 @@ describe('route builders', () => {
     expect(ROUTES.catalog).toBe('/catalogo');
     expect(ROUTES.account).toBe('/cuenta');
     expect(ROUTES.login).toBe('/login');
+    expect(ROUTES.readingList).toBe('/readlist');
+    expect(ROUTES.terms).toBe('/terminos');
+    expect(ROUTES.privacy).toBe('/privacidad');
   });
 
   it('encodes every dynamic path segment independently', () => {
@@ -21,12 +24,10 @@ describe('route builders', () => {
     );
   });
 
-  it('builds navigation entries from the public route facade', () => {
-    expect(NAV.map((entry) => entry.href)).toEqual([
-      ROUTES.catalog,
-      `${ROUTES.catalog}#generos`,
-      ROUTES.catalog,
-      ROUTES.catalog,
-    ]);
+  it('points every navigation entry at a distinct, existing destination', () => {
+    const hrefs = NAV.map((entry) => entry.href);
+
+    expect(hrefs).toEqual([ROUTES.catalog, `${ROUTES.catalog}#generos`, ROUTES.readingList]);
+    expect(new Set(hrefs).size).toBe(hrefs.length);
   });
 });

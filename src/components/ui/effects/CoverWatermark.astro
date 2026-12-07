@@ -1,0 +1,36 @@
+---
+/**
+ * CoverWatermark — oversized acronym painted over a cover.
+ *
+ * Deliberately an SVG <text> rather than an HTML span: it is decoration (the
+ * title is always adjacent), so it must not enter the accessibility tree and
+ * must not be graded as body text by contrast checks.
+ */
+interface Props {
+  text: string;
+  /** Watermark opacity. Decoration only; keep it low. */
+  opacity?: number;
+}
+
+const { text, opacity = 0.22 } = Astro.props;
+---
+
+<svg
+  class="absolute inset-0 w-full h-full pointer-events-none"
+  viewBox="0 0 100 100"
+  preserveAspectRatio="xMidYMid meet"
+  aria-hidden="true"
+  focusable="false"
+>
+  <text
+    x="50"
+    y="58"
+    text-anchor="middle"
+    font-family="Archivo Black, system-ui, sans-serif"
+    font-size="40"
+    letter-spacing="-2"
+    fill={`rgba(255, 255, 255, ${opacity})`}
+  >
+    {text}
+  </text>
+</svg>

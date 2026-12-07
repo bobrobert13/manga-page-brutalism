@@ -58,6 +58,12 @@ export interface Manga {
   titleRomaji?: string;
   /** Author / artist name. */
   author: string;
+  /** Editorial synopsis shown on the detail page and in structured data. */
+  synopsis: string;
+  /** Original publisher, when known. */
+  publisher?: string;
+  /** Original publication range (e.g. "1989 — presente"). */
+  publishedRange?: string;
   /** Display type label (e.g. "Manga", "Cómic"). Derived from format. */
   type: MediaType;
   /** Publication status. */

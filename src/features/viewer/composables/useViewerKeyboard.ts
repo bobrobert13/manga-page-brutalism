@@ -5,6 +5,7 @@
 import { onMounted, onUnmounted } from 'vue';
 import { READING_MODE } from '@/config/index.config';
 import type { ViewerAutoScroll, ViewerState } from '@/types/viewer';
+import { isTourActive } from '@/features/viewer/tour/tour.activity';
 
 const MANUAL_NAVIGATION_KEYS = new Set([
   'ArrowRight',
@@ -21,6 +22,10 @@ const MANUAL_NAVIGATION_KEYS = new Set([
 
 export function useViewerKeyboard(state: ViewerState, autoScroll?: ViewerAutoScroll): void {
   function handler(e: KeyboardEvent) {
+    // The tour owns the keyboard while it runs: its own Escape/arrow handling
+    // must not also flip reading modes or close the viewer behind the overlay.
+    if (isTourActive()) return;
+
     const target = e.target as HTMLElement | null;
     if (
       target &&
@@ -68,7 +73,7 @@ export function useViewerKeyboard(state: ViewerState, autoScroll?: ViewerAutoScr
       case 'Escape':
         e.preventDefault();
         if (state.isOnboardingVisible.value) {
-          state.dismissOnboarding();
+          state.isOnboardingVisible.value = false;
         } else if (state.isFullscreen.value) {
           void state.toggleFullscreen();
         } else {
@@ -77,7 +82,7 @@ export function useViewerKeyboard(state: ViewerState, autoScroll?: ViewerAutoScr
         break;
       case '?':
         e.preventDefault();
-        state.isOnboardingVisible.value = true;
+        state.requestTour();
         break;
       case 'f':
         e.preventDefault();

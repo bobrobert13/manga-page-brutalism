@@ -1,0 +1,68 @@
+---
+/**
+ * /privacidad — static privacy page, scoped to what the app actually stores:
+ * Clerk session, theme preference, reading progress and the local saved list.
+ */
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Marquee from '@ui/effects/Marquee.astro';
+import SiteHeader from '@ui/navigators/SiteHeader.astro';
+import SiteFooter from '@ui/navigators/SiteFooter.astro';
+import { ROUTES, SITE } from '@/config/index.config';
+
+export const prerender = true;
+---
+
+<BaseLayout
+  title="Privacidad"
+  description={`Qué datos guarda ${SITE.name} y dónde: sesión de Clerk, preferencias y progreso de lectura.`}
+>
+  <Marquee />
+  <SiteHeader />
+
+  <main id="main" class="px-6 md:px-12 py-10 md:py-16 grid-bg">
+    <article class="max-w-3xl">
+      <p class="font-mono text-[11px] uppercase tracking-[0.22em] text-muted">/privacidad</p>
+      <h1 class="font-display text-[clamp(2.4rem,6vw,4.5rem)] tracking-tighter leading-[0.85] mt-2">
+        Privacidad
+      </h1>
+
+      <div class="mt-8 space-y-6 text-base leading-relaxed">
+        <section>
+          <h2 class="font-display text-xl tracking-tighter">Qué guardamos</h2>
+          <ul class="mt-2 list-disc pl-5 space-y-1">
+            <li>Tu sesión y perfil: los gestiona Clerk, no este servidor.</li>
+            <li>
+              Tema claro/oscuro y modo de lectura: en tu navegador (cookie y almacenamiento local).
+            </li>
+            <li>Progreso de página por capítulo y lista de lectura: en tu navegador.</li>
+          </ul>
+        </section>
+
+        <section>
+          <h2 class="font-display text-xl tracking-tighter">Qué no hacemos</h2>
+          <p class="mt-2">
+            No vendemos datos personales ni mostramos publicidad. Las analíticas de terceros no
+            están activas en esta versión.
+          </p>
+        </section>
+
+        <section>
+          <h2 class="font-display text-xl tracking-tighter">Tus opciones</h2>
+          <p class="mt-2">
+            Podés borrar las preferencias y el progreso limpiando los datos del sitio en tu
+            navegador. Para eliminar la cuenta, usá la configuración de tu perfil o escribinos.
+          </p>
+        </section>
+      </div>
+
+      <p class="mt-10 font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
+        Última revisión: diciembre de 2026 ·{' '}
+        <a href={ROUTES.terms} class="underline">
+          Términos
+        </a>
+      </p>
+    </article>
+  </main>
+
+  <SiteFooter />
+</BaseLayout>

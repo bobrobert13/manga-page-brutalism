@@ -1,0 +1,74 @@
+---
+/**
+ * /terminos — static terms page. Real content, short and honest: this is a
+ * catalog front-end, not a contract of service yet.
+ */
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Marquee from '@ui/effects/Marquee.astro';
+import SiteHeader from '@ui/navigators/SiteHeader.astro';
+import SiteFooter from '@ui/navigators/SiteFooter.astro';
+import { ROUTES, SITE } from '@/config/index.config';
+
+export const prerender = true;
+---
+
+<BaseLayout
+  title="Términos de uso"
+  description={`Condiciones de uso de ${SITE.name}: catálogo, cuentas y contenido de terceros.`}
+>
+  <Marquee />
+  <SiteHeader />
+
+  <main id="main" class="px-6 md:px-12 py-10 md:py-16 grid-bg">
+    <article class="max-w-3xl">
+      <p class="font-mono text-[11px] uppercase tracking-[0.22em] text-muted">/terminos</p>
+      <h1 class="font-display text-[clamp(2.4rem,6vw,4.5rem)] tracking-tighter leading-[0.85] mt-2">
+        Términos de uso
+      </h1>
+
+      <div class="mt-8 space-y-6 text-base leading-relaxed">
+        <section>
+          <h2 class="font-display text-xl tracking-tighter">Qué es {SITE.name}</h2>
+          <p class="mt-2">
+            {SITE.name} es un catálogo de mangas y cómics con un visor de lectura. Las obras,
+            portadas y marcas pertenecen a sus autores y editoriales; el sitio muestra metadatos y
+            versiones de demostración del lector.
+          </p>
+        </section>
+
+        <section>
+          <h2 class="font-display text-xl tracking-tighter">Tu cuenta</h2>
+          <p class="mt-2">
+            La autenticación la gestiona Clerk. Sos responsable de mantener tus credenciales a salvo
+            y de la actividad en tu cuenta. Podés pedir la baja desde la configuración de tu perfil.
+          </p>
+        </section>
+
+        <section>
+          <h2 class="font-display text-xl tracking-tighter">Uso aceptable</h2>
+          <p class="mt-2">
+            No está permitido extraer el catálogo de forma automatizada y masiva, interferir con el
+            servicio ni publicar contenido que infrinja derechos de terceros.
+          </p>
+        </section>
+
+        <section>
+          <h2 class="font-display text-xl tracking-tighter">Cambios</h2>
+          <p class="mt-2">
+            Estos términos pueden actualizarse cuando cambie el servicio. La fecha de la última
+            revisión aparece en el pie de la página.
+          </p>
+        </section>
+      </div>
+
+      <p class="mt-10 font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
+        Última revisión: diciembre de 2026 ·{' '}
+        <a href={ROUTES.privacy} class="underline">
+          Privacidad
+        </a>
+      </p>
+    </article>
+  </main>
+
+  <SiteFooter />
+</BaseLayout>

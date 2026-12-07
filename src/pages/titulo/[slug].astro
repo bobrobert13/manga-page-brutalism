@@ -4,17 +4,20 @@
  * Replaces the old /detalle?slug= query-param pattern with a clean URL.
  */
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import '@fontsource-variable/noto-sans-jp';
 import Marquee from '@ui/effects/Marquee.astro';
+import CoverWatermark from '@ui/effects/CoverWatermark.astro';
 import SiteHeader from '@ui/navigators/SiteHeader.astro';
 import SiteFooter from '@ui/navigators/SiteFooter.astro';
 import Breadcrumb from '@ui/navigators/Breadcrumb.astro';
 import StatsGrid from '@features/home/components/StatsGrid.astro';
 import ChapterList from '@features/detail/components/ChapterList.astro';
-import RelatedMangas from '@features/detail/components/RelatedMangas.vue';
-import { HTTP_CONFIG, ROUTES } from '@/config/index.config';
+import RelatedMangas from '@features/detail/components/RelatedMangas.astro';
+import ShareButton from '@features/detail/components/ShareButton.vue';
+import SaveToListButton from '@features/detail/components/SaveToListButton.vue';
+import { HTTP_CONFIG, ROUTES, SITE } from '@/config/index.config';
 import { useConfiguredCatalogService } from '@/composables/services/catalog';
-import { useMarketingContent } from '@/composables/services/marketing/useMarketingContent';
+import { buildBookGraph, buildBreadcrumbList, mergeGraphs } from '@/features/seo/lib/jsonld';
+import { buildDetailStats } from '@/features/detail/lib/detail-stats';
 
 export const prerender = false;
 
@@ -22,33 +25,52 @@ const { slug } = Astro.params;
 if (!slug) return new Response(null, { status: 404 });
 
 const catalogService = useConfiguredCatalogService();
-const mangaResultPromise = catalogService.getBySlug(slug);
-const chaptersResultPromise = catalogService.getChapters(slug);
-const mangaResult = await mangaResultPromise;
+const mangaResult = await catalogService.getBySlug(slug);
 if (!mangaResult.ok) {
   return new Response(null, { status: mangaResult.error.status ?? 503 });
 }
 
 const manga = mangaResult.data;
-const chaptersResult = await chaptersResultPromise;
+const [chaptersResult, relatedResult] = await Promise.all([
+  catalogService.getChapters(slug),
+  catalogService.getRelated(manga),
+]);
 if (!chaptersResult.ok) {
   return new Response(null, { status: chaptersResult.error.status ?? 503 });
 }
 
 const chapters = chaptersResult.data;
-const { detailStats } = useMarketingContent();
+// Related titles are server-rendered: their links must be crawlable, and the
+// client-fetching island cost ~69 KB of JS for the same data.
+const related = relatedResult.ok ? relatedResult.data : [];
 const latestChapter = chapters[0]?.number ?? '—';
-Astro.response.headers.set('Cache-Control', HTTP_CONFIG.cacheControl.publicCatalog);
+
+// The header renders a signed-in UserButton, so a personalized response must
+// never be cached publicly.
+const viewerId = typeof Astro.locals.auth === 'function' ? Astro.locals.auth().userId : null;
+Astro.response.headers.set(
+  'Cache-Control',
+  viewerId ? HTTP_CONFIG.cacheControl.private : HTTP_CONFIG.cacheControl.publicCatalog
+);
 const breadcrumbs = [
   { label: 'Inicio', href: ROUTES.home },
   { label: 'Catálogo', href: ROUTES.catalog },
   { label: manga.title },
 ];
+
+const siteUrl = (Astro.site ?? new URL(SITE.url)).toString();
+const listScope = viewerId ?? 'guest';
+const jsonLd = mergeGraphs([
+  buildBookGraph({ siteUrl, manga, canonicalPath: ROUTES.title(slug) }),
+  buildBreadcrumbList(siteUrl, breadcrumbs),
+]);
 ---
 
 <BaseLayout
-  title={`${manga.title} — Detalle`}
+  title={`${manga.title} — ${manga.type.toLowerCase()} de ${manga.author}`}
   description={`Lee ${manga.title} de ${manga.author} en INK/PXL. ${manga.volumeCount}, calificación ${manga.rating}.`}
+  ogImage={ROUTES.ogImage(manga.slug)}
+  jsonLd={jsonLd}
 >
   <Marquee />
   <SiteHeader active="biblioteca" />
@@ -60,89 +82,64 @@ const breadcrumbs = [
       <div class="col-span-12 md:col-span-4 lg:col-span-3">
         <div class="brutal-border brutal-shadow bg-paper overflow-hidden">
           <div class="aspect-[3/4] relative" style={`background-color:${manga.coverColor}`}>
-            <div class:list={['absolute inset-0 pointer-events-none', `pat-${manga.coverPattern}`]}>
-            </div>
-            <div class="absolute inset-0 grid place-items-center">
-              <div
-                class="font-display text-8xl md:text-9xl text-white/15 leading-none tracking-tighter"
-              >
-                {manga.acronym}
-              </div>
-            </div>
             <div
-              class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-ink/80 to-transparent p-4 pt-10"
-            >
+              class:list={['absolute inset-0 pointer-events-none', `pat-${manga.coverPattern}`]}
+            ></div>
+            <div class="absolute inset-0 grid place-items-center">
+              <CoverWatermark text={manga.acronym} opacity={0.18} />
+            </div>
+            <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-ink/80 to-transparent p-4 pt-10">
               <span class="font-display text-paper text-2xl md:text-3xl">{manga.title}</span>
-              {
-                manga.titleJp && (
-                  <span class="block font-jp font-black text-paper/60 text-lg">
-                    {manga.titleJp}
-                  </span>
-                )
-              }
+              {manga.titleJp && (
+                <span class="block font-jp font-black text-paper/60 text-lg">{manga.titleJp}</span>
+              )}
             </div>
           </div>
         </div>
 
         <div class="flex flex-col gap-2 mt-4">
-          {
-            chapters.length > 0 ? (
-              <a
-                href={ROUTES.chapter(slug, chapters[0].number)}
-                class="cta-primary py-3 font-display text-base flex items-center justify-center gap-3"
-              >
-                LEER PRIMER CAPÍTULO{' '}
-                <span class="text-lg" aria-hidden="true">
-                  →
-                </span>
-              </a>
-            ) : (
-              <button
-                type="button"
-                disabled
-                class="cta-primary py-3 font-display text-base flex items-center justify-center gap-3 opacity-40 cursor-not-allowed"
-              >
-                SIN CAPÍTULOS
-              </button>
-            )
-          }
+          {chapters.length > 0 ? (
+            <a
+              href={ROUTES.chapter(slug, chapters[0].number)}
+              class="cta-primary py-3 font-display text-base flex items-center justify-center gap-3"
+            >
+              LEER PRIMER CAPÍTULO{' '}
+              <span class="text-lg" aria-hidden="true">
+                →
+              </span>
+            </a>
+          ) : (
+            <button
+              type="button"
+              disabled
+              class="cta-primary py-3 font-display text-base flex items-center justify-center gap-3 opacity-40 cursor-not-allowed"
+            >
+              SIN CAPÍTULOS
+            </button>
+          )}
           <div class="flex gap-2">
-            <button
-              type="button"
-              class="flex-1 brutal-border py-3 font-mono text-xs uppercase tracking-[0.15em] bg-paper btn-invert"
-            >
-              + Añadir
-            </button>
-            <button
-              type="button"
-              class="flex-1 brutal-border py-3 font-mono text-xs uppercase tracking-[0.15em] bg-paper btn-invert"
-            >
-              Compartir
-            </button>
+            <SaveToListButton client:visible scope={listScope} slug={slug} />
+            <ShareButton
+              client:visible
+              title={manga.title}
+              url={`${siteUrl}${ROUTES.title(slug)}`}
+            />
           </div>
         </div>
       </div>
 
       <div class="col-span-12 md:col-span-8 lg:col-span-9">
         <div class="flex flex-wrap items-center gap-3 mb-4">
-          <span
-            class="brutal-border bg-red text-paper font-mono text-[10px] uppercase tracking-[0.15em] px-3 py-1"
-          >
+          <span class="brutal-border bg-red text-brand-ink font-mono text-[10px] uppercase tracking-[0.15em] px-3 py-1">
             {manga.status}
           </span>
-          <span
-            class="brutal-border bg-ink text-paper font-mono text-[10px] uppercase tracking-[0.15em] px-3 py-1"
-          >
+          <span class="brutal-border bg-ink text-paper font-mono text-[10px] uppercase tracking-[0.15em] px-3 py-1">
             {manga.type}
           </span>
-          <span
-            class="brutal-border bg-yellow text-ink font-mono text-[10px] uppercase tracking-[0.15em] px-3 py-1"
-          >
+          <span class="brutal-border bg-yellow text-brand-ink font-mono text-[10px] uppercase tracking-[0.15em] px-3 py-1">
             {manga.genres[0]}
           </span>
-          <span
-            class="font-mono text-[10px] uppercase tracking-[0.2em] opacity-60 ml-1 hidden md:inline"
-          >
+          <span class="font-mono text-[10px] uppercase tracking-[0.2em] opacity-60 ml-1 hidden md:inline">
             {manga.volumeCount} · Cap. {latestChapter}
           </span>
         </div>
@@ -152,50 +149,48 @@ const breadcrumbs = [
             {manga.title}
           </h1>
           <div class="flex items-center gap-3 mt-1">
-            {
-              manga.titleJp && (
-                <span class="font-jp font-black text-2xl md:text-3xl opacity-60">
-                  {manga.titleJp}
-                </span>
-              )
-            }
-            {
-              manga.titleRomaji && (
-                <span class="font-mono text-xs uppercase tracking-[0.2em] opacity-50">
-                  {manga.titleRomaji}
-                </span>
-              )
-            }
+            {manga.titleJp && (
+              <span class="font-jp font-black text-2xl md:text-3xl opacity-60">
+                {manga.titleJp}
+              </span>
+            )}
+            {manga.titleRomaji && (
+              <span class="font-mono text-xs uppercase tracking-[0.2em] text-muted">
+                {manga.titleRomaji}
+              </span>
+            )}
           </div>
         </div>
 
         <dl class="flex flex-wrap items-center gap-x-6 gap-y-1 mt-4">
           <div>
-            <dt class="font-mono text-[10px] uppercase tracking-[0.2em] opacity-50">
+            <dt class="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
               Autor / Arte
             </dt>
             <dd class="font-mono text-sm tracking-wider">{manga.author}</dd>
           </div>
-          <div>
-            <dt class="font-mono text-[10px] uppercase tracking-[0.2em] opacity-50">
-              Publicación original
-            </dt>
-            <dd class="font-mono text-sm tracking-wider">1989 — presente</dd>
-          </div>
-          <div>
-            <dt class="font-mono text-[10px] uppercase tracking-[0.2em] opacity-50">Editorial</dt>
-            <dd class="font-mono text-sm tracking-wider">Hakusensha · Young Animal</dd>
-          </div>
+          {manga.publishedRange && (
+            <div>
+              <dt class="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
+                Publicación original
+              </dt>
+              <dd class="font-mono text-sm tracking-wider">{manga.publishedRange}</dd>
+            </div>
+          )}
+          {manga.publisher && (
+            <div>
+              <dt class="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">Editorial</dt>
+              <dd class="font-mono text-sm tracking-wider">{manga.publisher}</dd>
+            </div>
+          )}
         </dl>
 
         <div class="flex flex-wrap gap-2 mt-5">
-          {
-            manga.genres.map((g) => (
-              <span class="chip px-3 py-1 font-mono text-[10px] uppercase tracking-[0.15em]">
-                {g}
-              </span>
-            ))
-          }
+          {manga.genres.map((g) => (
+            <span class="chip px-3 py-1 font-mono text-[10px] uppercase tracking-[0.15em]">
+              {g}
+            </span>
+          ))}
         </div>
 
         <section class="mt-6" aria-labelledby="sinopsis-heading">
@@ -203,43 +198,28 @@ const breadcrumbs = [
             Sinopsis
           </h2>
           <div class="w-12 h-[3px] bg-red mt-2 mb-3" aria-hidden="true"></div>
-          <p class="text-base md:text-lg leading-relaxed max-w-3xl">
-            <strong class="font-bold">Guts</strong>, el Espadachín Negro, es un guerrero maldito,
-            marcado desde su nacimiento. Empuñando una gigantesca espada de hierro y un brazo
-            protésico equipado con un cañón, caza demonios en un mundo oscuro y despiadado inspirado
-            en la Europa medieval. Su búsqueda de venganza contra
-            <strong class="font-bold">Griffith</strong>, otrora su mejor amigo y comandante del
-            grupo mercenario «La Banda del Halcón», lo lleva al borde de la humanidad y más allá.
-          </p>
-          <p class="text-base md:text-lg leading-relaxed max-w-3xl mt-3">
-            <em class="font-mono text-sm not-italic opacity-70">Berserk</em> es una obra cumbre del <strong
-              class="font-bold">seinen</strong
-            >
-            que explora la ambición, la traición, la resiliencia y la lucha por encontrar propósito en
-            un universo que parece empeñado en destruirte. Aclamada por su narrativa épica, su arte meticuloso
-            y su profundidad psicológica.
-          </p>
+          <p class="text-base md:text-lg leading-relaxed max-w-3xl">{manga.synopsis}</p>
         </section>
       </div>
     </div>
 
-    <StatsGrid stats={detailStats} />
+    <StatsGrid stats={buildDetailStats(manga, chapters)} />
 
-    {
-      chapters.length > 0 && (
-        <div class="mt-16 rise d5">
-          <ChapterList
-            chapters={chapters}
-            totalLabel={`${chapters.length} capítulos publicados`}
-            slug={slug}
-          />
-        </div>
-      )
-    }
+    {chapters.length > 0 && (
+      <div class="mt-16 rise d5">
+        <ChapterList
+          chapters={chapters}
+          totalLabel={`${chapters.length} capítulos publicados`}
+          slug={slug}
+        />
+      </div>
+    )}
 
-    <div class="mt-16">
-      <RelatedMangas client:visible manga={manga} subtitle={`Si te gustó ${manga.title}`} />
-    </div>
+    {related.length > 0 && (
+      <div class="mt-16">
+        <RelatedMangas items={related} subtitle={`Si te gustó ${manga.title}`} />
+      </div>
+    )}
   </main>
 
   <SiteFooter />

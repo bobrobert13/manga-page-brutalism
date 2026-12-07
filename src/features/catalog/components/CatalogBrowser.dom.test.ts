@@ -32,6 +32,14 @@ describe('CatalogBrowser', () => {
     expect(wrapper.text()).toContain(`Mostrando ${MANGAS.length} de ${MANGAS.length} resultados`);
   });
 
+  it('names the search, sort and results region for assistive tech', () => {
+    const wrapper = setup();
+
+    expect(wrapper.get('input[type="search"]').attributes('aria-label')).toBeTruthy();
+    expect(wrapper.get('select').attributes('aria-label')).toBeTruthy();
+    expect(wrapper.find('h2').text().length).toBeGreaterThan(0);
+  });
+
   it('filters visible cards from the search control', async () => {
     const wrapper = setup();
 
@@ -64,12 +72,18 @@ describe('CatalogBrowser', () => {
     expect(titles).toEqual([...titles].sort((a, b) => b.localeCompare(a)));
   });
 
-  it('renders an empty state and removes pagination when nothing matches', async () => {
+  it('renders an empty state when nothing matches', async () => {
     const wrapper = setup();
 
     await wrapper.get('input[type="search"]').setValue('missing title');
 
     expect(wrapper.text()).toContain('Sin resultados. Probá quitar algún filtro.');
-    expect(wrapper.find('[aria-label="Paginación"]').exists()).toBe(false);
+    expect(wrapper.find('a[href="/titulo/"]').exists()).toBe(false);
+  });
+
+  it('does not render links without a destination', () => {
+    const wrapper = setup();
+
+    expect(wrapper.find('a[href="#"]').exists()).toBe(false);
   });
 });

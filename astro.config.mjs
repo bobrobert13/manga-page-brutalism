@@ -1,24 +1,36 @@
 // @ts-check
 import { defineConfig, envField } from 'astro/config';
+import { loadEnv } from 'vite';
 import vue from '@astrojs/vue';
 import tailwindcss from '@tailwindcss/vite';
 import node from '@astrojs/node';
 import clerk from '@clerk/astro';
+import { esUY } from '@clerk/localizations/es-UY';
 import { AUTH_CONFIG } from './src/config/domain/auth.config.ts';
 import { HTTP_CONFIG } from './src/config/domain/http.config.ts';
 import { SITE } from './src/config/ui/site.config.ts';
 
+// Only PUBLIC_* reaches the config: loading every key would pull server secrets
+// (CLERK_SECRET_KEY) into the build process without need.
+const { PUBLIC_SITE_URL } = loadEnv(
+  process.env.NODE_ENV ?? 'development',
+  process.cwd(),
+  'PUBLIC_'
+);
+const siteUrl = PUBLIC_SITE_URL || SITE.url;
+
 export default defineConfig({
-  site: SITE.url,
+  site: siteUrl,
   integrations: [
     vue(),
     clerk({
+      // es-UY matches the site's voseo voice; Clerk has no es-419 bundle.
+      localization: esUY,
       signInUrl: AUTH_CONFIG.routes.signIn,
       signUpUrl: AUTH_CONFIG.routes.signUp,
       signInFallbackRedirectUrl: AUTH_CONFIG.fallbackRedirect,
       signUpFallbackRedirectUrl: AUTH_CONFIG.fallbackRedirect,
       afterSignOutUrl: AUTH_CONFIG.afterSignOut,
-      prefetchUI: false,
     }),
   ],
   output: 'server',

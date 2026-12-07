@@ -5,10 +5,24 @@
  */
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import MangaViewer from '@features/viewer/components/MangaViewer.vue';
-import { HTTP_CONFIG, ROUTES, SITE, VIEWER_CONFIG } from '@/config/index.config';
+import {
+  HTTP_CONFIG,
+  ROUTES,
+  SITE,
+  VIEWER_CONFIG,
+  VIEWER_MODE_COOKIE,
+} from '@/config/index.config';
+import { parseReadingMode } from '@/features/viewer/lib/mode-preference';
 import { useConfiguredCatalogService } from '@/composables/services/catalog';
+import { buildBookGraph } from '@/features/seo/lib/jsonld';
 
 export const prerender = false;
+
+// The reading mode picks which branch renders, so the server has to know it
+// here: reading it only on the client painted the default mode first and then
+// snapped to the reader's choice after hydration.
+const storedMode = parseReadingMode(Astro.cookies.get(VIEWER_MODE_COOKIE)?.value);
+const initialMode = storedMode ?? VIEWER_CONFIG.defaultMode;
 
 const { slug, chapter } = Astro.params;
 if (!slug || !chapter) return new Response(null, { status: 404 });
@@ -48,32 +62,30 @@ const pageCount = pageCountResult.data;
 const prev = idx > 0 ? chapters[idx - 1] : null;
 const next = idx < chapters.length - 1 ? chapters[idx + 1] : null;
 
-const title = `${manga.title} — Cap. ${chapterNum} · ${SITE.name}`;
+const title = `${manga.title} — Cap. ${chapterNum}: ${ch.title}`;
 const desc = `Lee ${manga.title} Cap. ${chapterNum} — ${ch.title} — en ${SITE.name}. Visor brutalista con tres modos.`;
-const canonical = ROUTES.chapter(slug, chapter);
+const canonicalPath = ROUTES.chapter(slug, chapter);
 Astro.response.headers.set(
   'Cache-Control',
   userId ? HTTP_CONFIG.cacheControl.private : HTTP_CONFIG.cacheControl.publicCatalog
 );
 
-// Page-specific JSON-LD schema (Book + Chapter)
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'Book',
-  name: manga.title,
-  author: { '@type': 'Person', name: manga.author },
-  url: canonical,
-  inLanguage: SITE.locale,
-  hasPart: {
-    '@type': 'Chapter',
-    position: chapterNum,
-    name: ch.title,
-    isPartOf: { '@type': 'Book', name: manga.title },
-  },
-};
+// Page-specific structured data (Book + Chapter) as a single @graph.
+const siteUrl = (Astro.site ?? new URL(SITE.url)).toString();
+const jsonLd = buildBookGraph({
+  siteUrl,
+  manga,
+  canonicalPath,
+  chapter: { number: chapterNum, title: ch.title },
+});
 ---
 
-<BaseLayout title={title} description={desc} ogImage={`/og/${slug}.svg?chapter=${chapterNum}`}>
+<BaseLayout
+  title={title}
+  description={desc}
+  ogImage={`/og/${slug}.svg?chapter=${chapterNum}`}
+  jsonLd={jsonLd}
+>
   <!-- Noscript fallback — shown when JS is disabled; MangaViewer requires JS -->
   <noscript>
     <div class="noscript-fallback">
@@ -85,12 +97,10 @@ const jsonLd = {
     </div>
   </noscript>
 
-  <!-- Page-specific schema (Book/hasPart Chapter) — overrides the WebSite schema in BaseLayout for crawlers -->
-  <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
-
   <MangaViewer
     client:load
     mangaTitle={manga.title}
+    mangaSlug={slug}
     chapterTitle={ch.title}
     chapterNumber={chapterNum}
     totalPages={pageCount}
@@ -99,8 +109,10 @@ const jsonLd = {
     acronym={manga.acronym}
     userId={userId}
     recentManga={userId ? manga : null}
-    initialMode={VIEWER_CONFIG.defaultMode}
+    initialMode={initialMode}
     storageKey={`${slug}-${chapter}`}
+    chapterPosition={idx + 1}
+    chapterTotal={chapters.length}
     prevChapterHref={prev ? ROUTES.chapter(slug, prev.number) : null}
     nextChapterHref={next ? ROUTES.chapter(slug, next.number) : null}
     prevChapterLabel={prev ? `Cap. ${prev.number}` : null}
