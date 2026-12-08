@@ -34,10 +34,11 @@ src/
 │   │   └── tour/           ← guided tour: steps, plan, anchors, driver adapter
 │   ├── detail/             ← ChapterList, CoverArt, RelatedMangas
 │   ├── home/               ← TrendingStrip, StatsGrid, FinalCTA
+│   ├── account/            ← dashboard /cuenta: ProfileBand, estantes, library-display
 │   └── auth/               ← AuthCard, AuthSidePanel, clerk-appearance
 ├── composables/
 │   ├── shared/             ← useFocusTrap
-│   └── services/           ← api.client, service-error, catalog, account, marketing
+│   └── services/           ← api.client, service-error, catalog, library, account, marketing
 ├── config/                 ← domain/ + ui/ + index.config.ts facade
 ├── data/                   ← static fixtures
 ├── layouts/                ← BaseLayout, AuthLayout
@@ -105,6 +106,7 @@ npm run build         # Production build
 | `features/catalog/composables/catalog-sort.strategies` | Branches 75%    | Low — boundary at threshold                                     |
 | `composables/services/catalog/index.ts`                | Líneas/ramas 0% | Medium — `useConfiguredCatalogService` sin prueba unitaria      |
 | `composables/services/catalog/catalog.queries.ts`      | Ramas 50%       | Low — fallbacks de `toTrendingSidebar`                          |
+| `composables/services/library/index.ts`                | Líneas 0%       | Medium — `useConfiguredLibraryService` sin prueba unitaria      |
 
 ## Documentation
 

@@ -82,6 +82,25 @@ La fuente por defecto sigue siendo `fixture` hasta que un backend implemente est
 
 Clerk se ejecuta desde middleware. Las páginas protegidas usan `Astro.locals.auth()` y `useAccountService(Astro)`. Los datos personalizados envían `Cache-Control: private, no-store`; el catálogo público declara su política de caché en `HTTP_CONFIG`.
 
+## Biblioteca personal
+
+`/cuenta` es el dashboard del lector: perfil, métricas, "continuar leyendo", guardados y datos de cuenta en una sola página. Requiere sesión por dos vías (middleware y chequeo en la página) y nunca renderiza `userId` ni payloads de Clerk.
+
+Los estantes salen de un contrato propio, `LibraryService`, para que el endpoint real no obligue a reescribir la página:
+
+```text
+/cuenta ──> useConfiguredLibraryService() ──> fixture  (hoy)
+                                          └─> HTTP     (GET /library)
+```
+
+- El usuario no viaja en la URL: lo resuelve el endpoint desde la sesión.
+- `LibrarySummary` separa `reading` (con `lastChapter` y `progress`) de `saved`.
+- `PUBLIC_LIBRARY_SOURCE` elige el adapter, igual que `PUBLIC_CATALOG_SOURCE`.
+- El fixture es determinista por sesión y marca `source: 'fixture'`; la UI lo rotula como "Datos de ejemplo". En ese modo cada lectura se enriquece con el capítulo más reciente que exista en el catálogo, para no enlazar a un 404.
+- `/readlist` quedó retirado con un 301 a `/cuenta`: la lista solo tiene sentido para alguien identificado. `readingList` sigue existiendo como almacenamiento local del botón "Guardar" mientras el endpoint no gestione escrituras.
+
+Pendiente de backend: `GET /library` (documentado en `library.endpoints.ts`) y la escritura del guardado. Hasta entonces, la fila "continuar" y los guardados muestran el ejemplo, no la actividad local.
+
 ## Visor
 
 El lector (`/titulo/[slug]/[chapter]`) es una isla Vue (`MangaViewer`) con tres modos de lectura. `cascade` es la contraparte del scroll vertical continuo de la referencia y el `defaultMode`; `page` y `slider` conservan su gesto propio.

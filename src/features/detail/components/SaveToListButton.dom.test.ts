@@ -50,4 +50,17 @@ describe('SaveToListButton', () => {
     expect(wrapper.get('button').attributes('aria-pressed')).toBe('false');
     expect(wrapper.text()).toContain('Añadir');
   });
+
+  it('sends a signed-out visitor to sign in before saving', () => {
+    const wrapper = mount(SaveToListButton, {
+      props: { scope: 'guest', slug: 'berserk', signedIn: false },
+    });
+    wrappers.add(wrapper);
+
+    const link = wrapper.get('a');
+
+    expect(link.text()).toContain('Ingresar para guardar');
+    expect(link.attributes('href')).toBe('/login?redirect_url=%2Ftitulo%2Fberserk');
+    expect(wrapper.find('button').exists()).toBe(false);
+  });
 });
