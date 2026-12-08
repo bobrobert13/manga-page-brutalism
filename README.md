@@ -60,10 +60,10 @@ La fuente `fixture` es el valor predeterminado. `api` activa el servicio Axios c
 ```text
 src/
 ├─ components/ui/       Kit genérico: navigators/, texts/, effects/
-├─ features/            Dominio por feature: catalog/, viewer/, detail/, home/, auth/
+├─ features/            Dominio por feature: catalog/, viewer/, detail/, home/, auth/, chat/
 │  └─ <feature>/        components/, composables/, lib/
 ├─ composables/
-│  ├─ services/         account/, catalog/, marketing/, shared/
+│  ├─ services/         account/, catalog/, chat/, marketing/, shared/
 │  └─ shared/           Comportamientos Vue reutilizables (useFocusTrap)
 ├─ config/              domain/, ui/ e index.config.ts como fachada
 ├─ data/
@@ -108,10 +108,152 @@ La explicación completa está en [docs/architecture.md](./docs/architecture.md)
 - Tailwind CSS 4
 - Clerk
 - Axios
+- Centrifugo 6 + Redis 7 (chat en tiempo real, self-hosted)
 - TypeScript 6 estricto
 - ESLint 10 con plugins de Astro y Vue
 - Prettier
 - Vitest 5 + MSW 3
+
+## Chat en tiempo real
+
+El visor monta una isla `ChatDock` junto a `MangaViewer`. La sala es **una por
+manga** (`manga:<slug>`): el contador de lectores siempre se ve, y la
+conversación solo se habilita cuando hay al menos dos personas.
+
+Centrifugo corre en Docker junto a Redis (historial persistente con TTL de 72h):
+
+```bash
+docker compose up -d
+```
+
+| Pieza | Rol |
+| --- | --- |
+| `docker-compose.yml` | Stack completo: `web` + Centrifugo + Redis |
+| `Dockerfile` | Imagen multi-stage del sitio (Astro SSR standalone) |
+| `centrifugo/config.json` | Namespace `manga`: presencia, join/leave, historial 72h |
+| `src/features/chat/` | Isla Vue, composable del canal y lógica pura |
+| `src/pages/api/chat/token.ts` | Emite el JWT de conexión (HS256) desde Clerk |
+
+Sin `PUBLIC_CENTRIFUGO_URL` el chat queda apagado y el sitio funciona igual.
+
+## Despliegue con Docker
+
+```bash
+cp .env.example .env          # completar Clerk y los dos secretos del chat
+docker compose up -d --build  # construye la imagen del sitio y levanta todo
+```
+
+### Redes
+
+El stack está partido en dos redes para que cada servicio vea solo lo suyo:
+
+| Red | Quiénes | Salida |
+| --- | --- | --- |
+| `edge` | `web`, `centrifugo` | bridge normal; publica puertos al host |
+| `internal` | `centrifugo`, `redis` | `internal: true`, sin ruta a Internet |
+
+Consecuencias verificadas:
+
+- `web` **no resuelve** `redis`: no comparte red, así que ni siquiera hay DNS.
+- `redis` **no publica puertos**: no es alcanzable desde el host ni desde fuera.
+- El navegador llega a `web` y a `centrifugo` por `edge`; Centrifugo llega a
+  Redis por `internal`.
+
+`web` no está en `internal` a propósito: no necesita Redis y sumarle la red
+ampliaría su superficie sin beneficio.
+
+### Build args vs. runtime
+
+`PUBLIC_CENTRIFUGO_URL` es **pública y se compila dentro del bundle** (Vite la
+reemplaza en el JS del navegador). Por eso viaja como *build arg*:
+
+```bash
+# Cambiar la URL del chat exige reconstruir, no solo reiniciar.
+docker compose build web && docker compose up -d web
+```
+
+Los secretos (`CLERK_SECRET_KEY`, `CENTRIFUGO_TOKEN_SECRET`, `CENTRIFUGO_API_KEY`)
+entran como variables de **runtime** y no quedan en ninguna capa de la imagen.
+
+### Dokploy con dos dominios
+
+El despliegue previsto usa dos hostnames: el sitio y un subdominio para el
+WebSocket.
+
+| Servicio | Dominio | Puerto interno | Protocolo |
+| --- | --- | --- | --- |
+| `web` | `sitio.com` (+ `www.sitio.com`) | `4321` | HTTP |
+| `centrifugo` | `rt.sitio.com` | `8000` | WebSocket (WSS) |
+
+En Dokploy, cada servicio es una app Compose; Traefik enruta cada dominio al
+puerto interno correspondiente y termina TLS. Como el navegador debe abrir
+`wss://` directo contra Centrifugo, ese servicio necesita su propio dominio
+público: no se proxea a través de `web`.
+
+Variables por entorno:
+
+```dotenv
+# Sitio: dominio público del WebSocket (subdominio), siempre wss://
+PUBLIC_CENTRIFUGO_URL=wss://rt.sitio.com/connection/websocket
+
+# Centrifugo: el Origin es el del SITIO que abre la página, no el subdominio.
+# Incluir las variantes que realmente sirvan el sitio.
+CENTRIFUGO_ALLOWED_ORIGINS=https://sitio.com https://www.sitio.com
+```
+
+> **La trampa del subdominio.** `client.allowed_origins` valida el `Origin` del
+> handshake, que es el de la página que abre el WebSocket. Poner
+> `https://rt.sitio.com` ahí **rompe el chat con 403**: verificado contra el
+> servidor. Lo correcto es listar el dominio del sitio. Con `www` y apex son
+> dos entradas, separadas por espacios.
+
+Al cambiar `PUBLIC_CENTRIFUGO_URL` hay que reconstruir `web` (build arg); al
+cambiar `CENTRIFUGO_ALLOWED_ORIGINS` alcanza con recrear `centrifugo`.
+
+## SEO y dominio
+
+El sitio tiene **un único valor** que decide todas las URLs absolutas:
+`PUBLIC_SITE_URL`. De él derivan canonical, `og:url`, `og:image`, JSON-LD,
+`sitemap.xml` y el `Sitemap:` de `robots.txt`.
+
+### Mientras el dominio no exista
+
+`src/config/ui/site.config.ts` trae `https://inkpxl.local`, que es un
+placeholder. `src/features/seo/lib/site-origin.ts` lo detecta (junto con
+`localhost`, `*.example`, etc.) y el sitio **se apaga para SEO**:
+
+| Señal | Sin dominio | Con dominio |
+| --- | --- | --- |
+| `<meta robots>` | `noindex, nofollow` | ausente (indexable) |
+| `<link rel="canonical">` | ausente | absoluto |
+| `og:url` / `og:image` | ausentes | absolutos |
+| JSON-LD | omitido | `WebSite` + `Organization` + por página |
+| `robots.txt` | `Disallow: /` | `Allow: /` + reglas privadas |
+| `sitemap.xml` | 404 | urlset o índice |
+
+Esto evita lo peor que puede pasar antes de tener dominio: que Google indexe
+hosts falsos y compita con el dominio real cuando exista.
+
+### Al comprar el dominio
+
+Una sola variable y reconstruir (es build-time, como el resto de `PUBLIC_*`):
+
+```dotenv
+PUBLIC_SITE_URL=https://tu-dominio.com
+```
+
+```bash
+docker compose build web && docker compose up -d web
+```
+
+Reglas que ya están alineadas y conviene no romper:
+
+- `trailingSlash: 'never'` — `ROUTES` no lleva barra final y Astro redirige
+  `/catalogo/` a `/catalogo`, así que cada página tiene una sola URL.
+- `buildCanonical` quita la barra para coincidir con lo que se sirve.
+- Las páginas privadas (`/cuenta`, `/login`, `/registro`, `/recuperar-clave`)
+  siguen en `noindex` y bloqueadas en `robots.txt` con o sin dominio.
+- `/404` y `/readlist` son `noindex` siempre.
 
 ## Validación
 

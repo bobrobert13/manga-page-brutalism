@@ -157,8 +157,67 @@ Reglas del tour:
 
 Verificación manual del visor: 360/390px sin scroll horizontal, columna ≤ 880px a 1920px, fullscreen con auto-hide tras `chromeIdleMs`, y `?page=N` aterrizando en la página N. En el tour: los 7 pasos a 390px y 1440px, `Saltar tour` visible, y que el modo previo vuelva al salir.
 
+## Chat en tiempo real
 
+Un chat efímero entre lectores del **mismo manga**. No usa DB propia de chat ni
+SaaS: el transporte es **Centrifugo** self-hosted, con **Redis** para que el
+historial sobreviva a un deploy.
 
+```text
+[titulo/[slug]/[chapter].astro]  SSR · Clerk
+        │ userId, mangaSlug
+        ▼
+  <ChatDock client:idle>         isla hermana del visor, no dentro de MangaViewer
+        ├─ GET /api/chat/token ─► SSR + jose HS256 ─► { sub, info{name,avatar}, exp }
+        ▼
+  centrifuge-js ──wss──► [Centrifugo] ──► Redis 7 (AOF · noeviction)
+        │                 presence · join/leave · history 72h
+        └─ subscribe manga:{slug} · history(reverse) · presenceStats · publish
+```
+
+Decisiones que sostienen el modelo:
+
+- **Sala por manga**, no por capítulo: `manga:<slug>`. Dos personas leyendo
+  capítulos distintos de la misma obra comparten sala, y el contador dice
+  cuántas hay leyendo.
+- **La conversación se habilita con ≥2 lectores** (`CHAT_CONFIG.presenceThreshold`).
+  Con uno solo no hay con quién hablar; el contador igual se muestra.
+- **El autor lo pone el servidor.** El payload del mensaje es `{ text }`; el
+  nombre y el avatar salen del claim `info` del JWT de conexión, así que el
+  cliente no puede falsificarlos. El mismo `info` viaja en el historial.
+- **Envío cliente → Centrifugo** (`allow_publish_for_subscriber`): sin hop al
+  backend. El precio es que el texto no se valida server-side; se acota con
+  `json_object`, 500 caracteres y throttle en el cliente. Si aparece abuso, el
+  siguiente paso es `publish_proxy`, no reescribir la feature.
+- **Recovery no es backlog.** `force_recovery` solo cubre reconexiones. En el
+  primer subscribe el composable pide `history({ limit, reverse: true })`; sin
+  eso, entrar a una sala con 40 mensajes mostraría una sala vacía.
+- **`reverse: true` devuelve lo nuevo primero.** La inversión y el dedupe por
+  `offset` viven en `features/chat/lib/chat-message.ts`, no en el template.
+- **SSR-safe.** `centrifuge` se importa dinámicamente dentro del composable:
+  nunca entra al grafo del servidor ni al bundle inicial.
+- **Flag natural.** Sin `PUBLIC_CENTRIFUGO_URL` la isla no monta nada.
+
+Configuración del namespace (`centrifugo/config.json`): `presence`,
+`join_leave`, `force_push_join_leave`, `history_size: 200`,
+`history_ttl: "72h"`, `force_recovery`, `publication_data_format: "json_object"`,
+`channel_regex` y permisos `*_for_client` / `*_for_subscriber`.
+`client.insecure` y `allow_publish_for_anonymous` quedan prohibidos.
+
+Redis debe correr con `--maxmemory-policy noeviction`: con una política LRU
+puede desalojar streams de historial sin avisar y romper el backlog.
+
+| Archivo | Rol |
+| --- | --- |
+| `src/config/domain/chat.config.ts` | Canal, umbral, límites y URL (fachada de config) |
+| `src/types/chat.ts` | `ChatMessage`, `ChatAuthor`, `ChatConnectionState` |
+| `src/features/chat/lib/chat-message.ts` | Normalización, validación, dedupe y orden |
+| `src/features/chat/lib/chat-presence.ts` | Conteo de lectores y gate de conversación |
+| `src/features/chat/server/issue-chat-token.ts` | Claims y firma HS256 (inyectable) |
+| `src/pages/api/chat/token.ts` | Adaptador SSR: sesión, perfil y respuesta |
+| `src/composables/services/chat/useChatTokenService.ts` | Servicio cliente del token |
+| `src/features/chat/composables/useChatChannel.ts` | Ciclo del canal sobre un port de `centrifuge` |
+| `src/features/chat/components/ChatDock.vue` | Contador, panel y envío |
 
 ## Validación
 
