@@ -11,8 +11,11 @@ import { useLibraryFixtureService } from './useLibraryFixtureService';
 
 const NOW = () => LIBRARY_FIXED_NOW;
 
-function catalogReturning(result: ServiceResult<readonly Manga[]>): CatalogService {
-  return { ...useCatalogFixtureService(), getAll: async () => result };
+function catalogWith(
+  overrides: Partial<CatalogService>,
+  getAll: ServiceResult<readonly Manga[]> = { ok: true, data: MANGAS }
+): CatalogService {
+  return { ...useCatalogFixtureService(), getAll: async () => getAll, ...overrides };
 }
 
 libraryServiceContract('Fixture', () =>
@@ -36,13 +39,50 @@ describe('useLibraryFixtureService', () => {
     expect(result.ok && result.data.source).toBe('fixture');
   });
 
+  it('resumes titles on a chapter that exists in the catalog', async () => {
+    const service = useLibraryFixtureService({
+      userId: 'reader-contract',
+      catalog: useCatalogFixtureService(),
+      now: NOW,
+    });
+
+    const result = await service.getSummary();
+    if (!result.ok) throw new Error('The fixture service must resolve.');
+
+    for (const entry of result.data.reading) {
+      const chapters = await useCatalogFixtureService().getChapters(entry.manga.slug);
+      const pages = await useCatalogFixtureService().getChapterPageCount(
+        entry.manga.slug,
+        entry.lastChapter ?? 0
+      );
+
+      expect(chapters.ok && pages.ok).toBe(true);
+      if (!chapters.ok || !pages.ok) continue;
+      expect(chapters.data.map((chapter) => chapter.number)).toContain(String(entry.lastChapter));
+      expect(entry.progress?.total).toBe(pages.data);
+      expect(entry.progress?.page).toBeLessThanOrEqual(pages.data);
+    }
+  });
+
+  it('drops a title from the reading shelf when its chapter disappears', async () => {
+    const service = useLibraryFixtureService({
+      userId: 'reader-contract',
+      catalog: catalogWith({ getChapters: async () => ({ ok: true, data: [] }) }),
+      now: NOW,
+    });
+
+    const result = await service.getSummary();
+
+    expect(result.ok && result.data.reading).toEqual([]);
+  });
+
   it('uses the catalog it was given instead of importing one', async () => {
     const single = MANGAS[0];
     if (!single) throw new Error('The catalog fixture needs at least one title.');
 
     const service = useLibraryFixtureService({
       userId: 'reader-contract',
-      catalog: catalogReturning({ ok: true, data: [single] }),
+      catalog: catalogWith({}, { ok: true, data: [single] }),
       now: NOW,
     });
 
@@ -58,7 +98,8 @@ describe('useLibraryFixtureService', () => {
   it('propagates a catalog failure instead of inventing a library', async () => {
     const service = useLibraryFixtureService({
       userId: 'reader-contract',
-      catalog: catalogReturning(
+      catalog: catalogWith(
+        {},
         failure(createServiceError('unavailable', 'Catálogo no disponible', { status: 503 }))
       ),
       now: NOW,
