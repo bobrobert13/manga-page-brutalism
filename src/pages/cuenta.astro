@@ -22,8 +22,10 @@ import SavedTitleCard from '@features/account/components/SavedTitleCard.astro';
 import AccountDetails from '@features/account/components/AccountDetails.astro';
 import LibraryEmptyState from '@features/account/components/LibraryEmptyState.astro';
 import LibraryErrorState from '@features/account/components/LibraryErrorState.astro';
+import { actions } from 'astro:actions';
 import { HTTP_CONFIG, LIBRARY_CONFIG, ROUTES, SITE } from '@/config/index.config';
 import { useAccountService } from '@/composables/services/account/useAccountService';
+import { defaultProfileValues } from '@/composables/services/account/account-profile';
 import { useConfiguredLibraryService } from '@/composables/services/library';
 import { sortByRecency, takeContinuation } from '@/composables/services/library/library.queries';
 import { buildLibraryStats } from '@/features/account/lib/library-display';
@@ -57,6 +59,28 @@ const reading = summary ? takeContinuation(summary.reading, LIBRARY_CONFIG.conti
 const saved = summary ? sortByRecency(summary.saved) : [];
 const stats = summary && profile ? buildLibraryStats(summary, profile) : null;
 const isLibraryEmpty = summary !== null && reading.length === 0 && saved.length === 0;
+
+/**
+ * El resultado del guardado llega solo cuando el formulario posteó a esta
+ * página. Tras un guardado exitoso el perfil ya se releyó de Clerk, así que los
+ * valores del action solo hacen falta para errores y envíos sin cambios.
+ *
+ * Sin envío, los valores salen del perfil con sugerencias derivadas del correo:
+ * una cuenta nueva no muestra los campos vacíos.
+ */
+const saveResult = Astro.getActionResult(actions.saveAccountProfile);
+const profileFormValues = profile
+  ? (saveResult?.data?.values ?? defaultProfileValues(profile))
+  : { firstName: '', username: '' };
+const profileFormErrors = saveResult?.data?.errors;
+
+/** Aviso bajo el formulario; `null` cuando nadie envió nada todavía. */
+const saveNotice = saveResult
+  ? {
+      tone: saveResult.data?.status === 'saved' ? ('ok' as const) : ('warn' as const),
+      message: saveResult.error?.message ?? saveResult.data?.message ?? 'No pudimos guardar.',
+    }
+  : null;
 ---
 
 <BaseLayout
@@ -179,7 +203,14 @@ const isLibraryEmpty = summary !== null && reading.length === 0 && saved.length 
       </>
     )}
 
-    {profile && <AccountDetails profile={profile} />}
+    {profile && (
+      <AccountDetails
+        profile={profile}
+        values={profileFormValues}
+        errors={profileFormErrors}
+        notice={saveNotice}
+      />
+    )}
   </main>
 
   <SiteFooter />

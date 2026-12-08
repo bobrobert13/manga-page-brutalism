@@ -2,11 +2,13 @@
 /**
  * ProfileBand — identidad de la sesión sobre la banda oscura del dashboard.
  *
- * El avatar viene de Clerk; si no hay imagen, cae a iniciales. No expone el
- * `userId` ni ningún identificador interno.
+ * El avatar viene de Clerk (incluida la foto de un login con Google); si no hay
+ * imagen, cae a iniciales. El saludo usa el nombre y, si falta, la sugerencia
+ * derivada del correo. No expone el `userId` ni ningún identificador interno.
  */
 import { ROUTES } from '@/config/index.config';
 import type { AccountProfile } from '@/composables/services/account/account.types';
+import { accountDisplayName, accountInitials } from '@/features/account/lib/account-initials';
 import { formatMemberSince } from '@/features/account/lib/library-display';
 
 interface Props {
@@ -17,12 +19,8 @@ interface Props {
 
 const { profile, continueHref = '#continuar' } = Astro.props;
 const fullName = [profile.firstName, profile.lastName].filter(Boolean).join(' ');
-const greeting = profile.firstName ?? 'lector/a';
-const initials =
-  [profile.firstName, profile.lastName]
-    .map((part) => part?.trim().charAt(0) ?? '')
-    .join('')
-    .toUpperCase() || 'IK';
+const greeting = accountDisplayName(profile);
+const initials = accountInitials(profile);
 const memberSince = formatMemberSince(profile.createdAt);
 ---
 
@@ -30,7 +28,7 @@ const memberSince = formatMemberSince(profile.createdAt);
   <div class="flex flex-wrap items-center justify-between gap-6">
     <div class="flex min-w-0 items-center gap-4 md:gap-6">
       <div class="grid h-16 w-16 shrink-0 place-items-center overflow-hidden border-[3px] border-current bg-red md:h-20 md:w-20">
-        {profile.imageUrl ? (
+        {profile.hasImage ? (
           <img
             src={profile.imageUrl}
             alt=""

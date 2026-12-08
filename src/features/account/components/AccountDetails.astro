@@ -1,23 +1,32 @@
 ---
 /**
- * AccountDetails — datos de perfil al pie del dashboard.
+ * AccountDetails — datos de perfil y edición al pie del dashboard.
  *
- * La gestión de credenciales queda en el `UserButton` de Clerk: esta página
- * muestra quién sos, no administra la cuenta.
+ * Los campos editables (nombre y nombre de usuario) se guardan con la action
+ * `saveAccountProfile`; la foto se cambia desde la isla `AvatarUploader`, que
+ * postea a `updateAccountAvatar`. Nada de esto abre el modal de Clerk.
  */
-import { UserButton } from '@clerk/astro/components';
-import { ROUTES } from '@/config/index.config';
-import { clerkAppearance } from '@/features/auth/lib/clerk-appearance';
+import AccountProfileForm from '@features/account/components/AccountProfileForm.astro';
+import AvatarUploader from '@features/account/components/AvatarUploader.vue';
 import type { AccountProfile } from '@/composables/services/account/account.types';
+import type {
+  AccountFieldErrors,
+  AccountValues,
+} from '@/composables/services/account/account.types';
 import { formatMemberSince } from '@/features/account/lib/library-display';
+import { accountInitials } from '@/features/account/lib/account-initials';
 
 interface Props {
   profile: AccountProfile;
+  /** Valores a pintar: los enviados si hubo error, si no los del perfil. */
+  values: AccountValues;
+  errors?: AccountFieldErrors;
+  notice?: { tone: 'ok' | 'warn'; message: string } | null;
 }
 
-const { profile } = Astro.props;
-const fullName = [profile.firstName, profile.lastName].filter(Boolean).join(' ') || '—';
+const { profile, values, errors, notice = null } = Astro.props;
 const memberSince = formatMemberSince(profile.createdAt);
+const initials = accountInitials(profile);
 ---
 
 <section
@@ -29,11 +38,7 @@ const memberSince = formatMemberSince(profile.createdAt);
   </h2>
 
   <div class="mt-5 grid gap-4 md:grid-cols-3">
-    <dl class="brutal-border grid gap-4 p-4 md:col-span-2 md:grid-cols-2">
-      <div>
-        <dt class="font-mono text-[10px] uppercase tracking-[0.18em] text-muted">Nombre</dt>
-        <dd class="mt-1 text-sm font-medium">{fullName}</dd>
-      </div>
+    <dl class="brutal-border grid content-start gap-4 p-4 md:col-span-1">
       <div>
         <dt class="font-mono text-[10px] uppercase tracking-[0.18em] text-muted">Email</dt>
         <dd class="mt-1 break-all text-sm font-medium">{profile.primaryEmail ?? '—'}</dd>
@@ -42,25 +47,16 @@ const memberSince = formatMemberSince(profile.createdAt);
         <dt class="font-mono text-[10px] uppercase tracking-[0.18em] text-muted">Miembro desde</dt>
         <dd class="mt-1 text-sm font-medium">{memberSince}</dd>
       </div>
-      <div>
-        <dt class="font-mono text-[10px] uppercase tracking-[0.18em] text-muted">Sesión</dt>
-        <dd class="mt-1 text-sm font-medium">Activa</dd>
-      </div>
     </dl>
 
-    <div class="brutal-border bg-yellow p-4 text-brand-ink">
-      <p class="font-mono text-[10px] uppercase tracking-[0.2em]">Gestionar cuenta</p>
-      <p class="mt-2 text-sm leading-snug">
-        Tus credenciales y tu foto se administran de forma segura en Clerk.
-      </p>
-      <div class="mt-3">
-        <UserButton
-          appearance={clerkAppearance}
-          signInUrl={ROUTES.login}
-          userProfileMode="modal"
-          showName
-        />
-      </div>
+    <div class="grid content-start gap-4 md:col-span-2">
+      <AvatarUploader
+        client:load
+        imageUrl={profile.hasImage ? profile.imageUrl : null}
+        initials={initials}
+      />
+
+      <AccountProfileForm values={values} errors={errors} notice={notice} />
     </div>
   </div>
 </section>

@@ -1,3 +1,4 @@
+export * from './domain/account.config';
 export * from './domain/auth.config';
 export * from './domain/catalog.config';
 export * from './domain/http.config';

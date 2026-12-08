@@ -14,6 +14,8 @@ export default defineConfig({
       '@data': fileURLToPath(new URL('./src/data', import.meta.url)),
       '@styles': fileURLToPath(new URL('./src/styles', import.meta.url)),
       '@types': fileURLToPath(new URL('./src/types', import.meta.url)),
+      // Astro resuelve este virtual module en build/dev; en tests se aliasa.
+      'astro:actions': fileURLToPath(new URL('./tests/mocks/astro-actions.ts', import.meta.url)),
     },
   },
   test: {

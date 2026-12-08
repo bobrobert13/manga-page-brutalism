@@ -25,7 +25,7 @@ Las páginas y componentes no importan fixtures. `src/data` solo almacena datos 
 - `src/features/<feature>/`: componentes, composables y lib por dominio (`catalog/`, `viewer/`, `detail/`, `home/`, `auth/`).
 - `src/composables/services/shared`: Axios, `ServiceResult` y normalización de errores.
 - `src/composables/services/catalog`: contrato, endpoints y servicios fixture/API.
-- `src/composables/services/account`: acceso server-only a Clerk y mapeo de perfil.
+- `src/composables/services/account`: acceso server-only a Clerk, mapeo y edición del perfil.
 - `src/composables/shared`: comportamientos Vue reutilizables fuera de features (ej. `useFocusTrap`).
 
 ## Servicios
@@ -82,6 +82,22 @@ La fuente por defecto sigue siendo `fixture` hasta que un backend implemente est
 
 Clerk se ejecuta desde middleware. Las páginas protegidas usan `Astro.locals.auth()` y `useAccountService(Astro)`. Los datos personalizados envían `Cache-Control: private, no-store`; el catálogo público declara su política de caché en `HTTP_CONFIG`.
 
+### Edición del perfil
+
+Nombre y nombre de usuario se guardan con la action `saveAccountProfile` (`src/actions/index.ts`). El formulario de `/cuenta` postea a la misma ruta y lee el resultado con `Astro.getActionResult()`, así el guardado funciona sin JavaScript; `AccountProfileForm.astro` solo pinta valores, errores por campo y el aviso.
+
+El apellido no se pide: si llega desde Clerk (por ejemplo de un login con Google) se conserva y solo se usa para iniciales y nombre completo.
+
+Cuando Clerk todavía no tiene nombre ni usuario, `defaultProfileValues()` los deriva de la parte local del correo (`guts.slayer@mail.com` → `Guts Slayer` / `gutsslayer`), así una cuenta recién creada no muestra campos vacíos. El primer envío del formulario persiste esas sugerencias.
+
+La action resuelve la identidad desde la sesión, compara contra el perfil actual para no mandar lo que no cambió, valida con las reglas de Clerk y traduce sus códigos (`form_identifier_exists` → usuario en uso). Los límites, las sugerencias y el diff puro viven en `account-profile.ts`, cubiertos por tests sin red.
+
+La foto se cambia desde la isla `AvatarUploader`: el input de archivo valida en el cliente con `useAvatarUpload`, y la action `updateAccountAvatar` repite la validación en el servidor antes de llamar a `updateUserProfileImage` de Clerk. No abre el modal de Clerk y funciona igual con cualquier método de login, porque Clerk guarda la imagen como recurso del usuario y no del proveedor.
+
+La validación del archivo es una sola pieza compartida, `features/account/lib/account-avatar.ts`: tipo MIME permitido y peso máximo (`ACCOUNT_CONFIG.avatar`). El composable `useAvatarUpload` la envuelve con estado reactivo (archivo, vista previa, error) y se prueba en `useAvatarUpload.dom.test.ts`. El composable usa `shallowRef` para el archivo: un `ref` profundo lo envolvería en un proxy y `FormData.append` dejaría de reconocerlo.
+
+`hasImage` decide entre mostrar la foto real de Clerk (incluida la copiada de Google) o caer a iniciales.
+
 ## Biblioteca personal
 
 `/cuenta` es el dashboard del lector: perfil, métricas, "continuar leyendo", guardados y datos de cuenta en una sola página. Requiere sesión por dos vías (middleware y chequeo en la página) y nunca renderiza `userId` ni payloads de Clerk.
@@ -96,10 +112,10 @@ Los estantes salen de un contrato propio, `LibraryService`, para que el endpoint
 - El usuario no viaja en la URL: lo resuelve el endpoint desde la sesión.
 - `LibrarySummary` separa `reading` (con `lastChapter` y `progress`) de `saved`.
 - `PUBLIC_LIBRARY_SOURCE` elige el adapter, igual que `PUBLIC_CATALOG_SOURCE`.
-- El fixture es determinista por sesión y marca `source: 'fixture'`; la UI lo rotula como "Datos de ejemplo". En ese modo cada lectura se enriquece con el capítulo más reciente que exista en el catálogo, para no enlazar a un 404.
+- El fixture es determinista por sesión y marca `source: 'fixture'`. En ese modo cada lectura se enriquece con el capítulo más reciente que exista en el catálogo, para no enlazar a un 404.
 - `/readlist` quedó retirado con un 301 a `/cuenta`: la lista solo tiene sentido para alguien identificado. `readingList` sigue existiendo como almacenamiento local del botón "Guardar" mientras el endpoint no gestione escrituras.
 
-Pendiente de backend: `GET /library` (documentado en `library.endpoints.ts`) y la escritura del guardado. Hasta entonces, la fila "continuar" y los guardados muestran el ejemplo, no la actividad local.
+Pendiente de backend: `GET /library` (documentado en `library.endpoints.ts`) y la escritura del guardado. Hasta entonces, las tarjetas de "continuar" y los guardados muestran el ejemplo, no la actividad local.
 
 ## Visor
 
