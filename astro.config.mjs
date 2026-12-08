@@ -9,6 +9,7 @@ import { esUY } from '@clerk/localizations/es-UY';
 import { AUTH_CONFIG } from './src/config/domain/auth.config.ts';
 import { HTTP_CONFIG } from './src/config/domain/http.config.ts';
 import { SITE } from './src/config/ui/site.config.ts';
+import { resolveDefaultSiteOrigin } from './src/features/seo/lib/site-origin.ts';
 
 // Only PUBLIC_* reaches the config: loading every key would pull server secrets
 // (CLERK_SECRET_KEY) into the build process without need.
@@ -17,10 +18,17 @@ const { PUBLIC_SITE_URL } = loadEnv(
   process.cwd(),
   'PUBLIC_'
 );
-const siteUrl = PUBLIC_SITE_URL || SITE.url;
+
+// Until a real domain is set, the origin is a placeholder. `site` stays unset
+// so no canonical/sitemap/JSON-LD can claim a false domain; the layout falls
+// back to a global noindex instead.
+const { origin: siteOrigin } = resolveDefaultSiteOrigin(PUBLIC_SITE_URL);
 
 export default defineConfig({
-  site: siteUrl,
+  site: siteOrigin ?? undefined,
+  // One URL per page: `/catalogo/` redirects to `/catalogo`, matching `ROUTES`.
+  // Internal links carry no trailing slash, so `always` would 404 every one.
+  trailingSlash: 'never',
   integrations: [
     vue(),
     clerk({

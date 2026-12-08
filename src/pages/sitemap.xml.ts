@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { HTTP_CONFIG } from '@/config/index.config';
 import { useConfiguredCatalogService } from '@/composables/services/catalog';
+import { resolveDefaultSiteOrigin } from '@/features/seo/lib/site-origin';
 import {
   buildSitemapIndex,
   buildSitemapUrlSet,
@@ -11,11 +12,21 @@ import {
  * Sitemap generated on request from the catalog service, so the API source and
  * the fixtures share this route unchanged. Over 50k URLs it degrades to an index
  * pointing at `/sitemap-<n>.xml`.
+ *
+ * Without a real domain there is nothing valid to publish: a sitemap full of
+ * placeholder URLs teaches Google to distrust the whole file.
  */
 export const prerender = false;
 
 export const GET: APIRoute = async ({ site }) => {
-  const siteUrl = (site ?? new URL('https://inkpxl.example')).origin;
+  const { origin: siteUrl } = resolveDefaultSiteOrigin(
+    site?.origin ?? import.meta.env.PUBLIC_SITE_URL
+  );
+
+  if (!siteUrl) {
+    return new Response(null, { status: 404 });
+  }
+
   const result = await useConfiguredCatalogService().getSitemapEntries();
 
   if (!result.ok) {

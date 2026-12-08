@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { HTTP_CONFIG } from '@/config/index.config';
 import { useConfiguredCatalogService } from '@/composables/services/catalog';
+import { resolveDefaultSiteOrigin } from '@/features/seo/lib/site-origin';
 import { buildSitemapUrlSet, chunkSitemapEntries } from '@/features/seo/lib/sitemap';
 
 /**
@@ -13,7 +14,11 @@ export const GET: APIRoute = async ({ params, site }) => {
   const page = Number(params.page);
   if (!Number.isInteger(page) || page < 1) return new Response(null, { status: 404 });
 
-  const siteUrl = (site ?? new URL('https://inkpxl.example')).origin;
+  const { origin: siteUrl } = resolveDefaultSiteOrigin(
+    site?.origin ?? import.meta.env.PUBLIC_SITE_URL
+  );
+  if (!siteUrl) return new Response(null, { status: 404 });
+
   const result = await useConfiguredCatalogService().getSitemapEntries();
   if (!result.ok) return new Response(null, { status: result.error.status ?? 503 });
 

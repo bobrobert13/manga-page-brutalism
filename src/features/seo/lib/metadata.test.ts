@@ -56,4 +56,11 @@ describe('buildCanonical', () => {
       'https://inkpxl.example/catalogo'
     );
   });
+
+  it('matches trailingSlash: never so both slash forms never split', () => {
+    const withSlash = buildCanonical('/catalogo/', 'https://inkpxl.example', false);
+    const withoutSlash = buildCanonical('/catalogo', 'https://inkpxl.example', false);
+
+    expect(withSlash).toBe(withoutSlash);
+  });
 });

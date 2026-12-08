@@ -16,6 +16,7 @@ import {
 import { parseReadingMode } from '@/features/viewer/lib/mode-preference';
 import { useConfiguredCatalogService } from '@/composables/services/catalog';
 import { buildBookGraph } from '@/features/seo/lib/jsonld';
+import { resolveDefaultSiteOrigin } from '@/features/seo/lib/site-origin';
 
 export const prerender = false;
 
@@ -72,7 +73,10 @@ Astro.response.headers.set(
 );
 
 // Page-specific structured data (Book + Chapter) as a single @graph.
-const siteUrl = (Astro.site ?? new URL(SITE.url)).toString();
+const { origin: siteOrigin } = resolveDefaultSiteOrigin(
+  Astro.site?.origin ?? import.meta.env.PUBLIC_SITE_URL
+);
+const siteUrl = siteOrigin ?? Astro.url.origin;
 const jsonLd = buildBookGraph({
   siteUrl,
   manga,

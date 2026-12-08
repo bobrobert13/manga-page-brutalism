@@ -21,13 +21,13 @@ export function absoluteUrl(value: string, siteUrl: string): string {
 /**
  * Returns the canonical URL for an indexable page, or `null` when the page is
  * `noindex` — emitting a canonical on a page that must not be indexed is noise.
+ *
+ * `trailingSlash: 'never'` is what Astro serves, so the canonical drops the
+ * slash: `/catalogo` and `/catalogo/` must not be two documents.
  */
 export function buildCanonical(pathname: string, siteUrl: string, noindex: boolean): string | null {
   if (noindex) return null;
-  const normalized = pathname.replace(/\/{2,}/g, '/');
-  const url = new URL(normalized, siteUrl);
-  // Keep the root as `/` but drop the trailing slash on every other path so
-  // `/catalogo` and `/catalogo/` never split into two canonical documents.
+  const url = new URL(pathname.replace(/\/{2,}/g, '/'), siteUrl);
   if (url.pathname !== '/') url.pathname = url.pathname.replace(/\/+$/, '');
   return url.toString();
 }

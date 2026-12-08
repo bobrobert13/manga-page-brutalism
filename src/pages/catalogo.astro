@@ -4,9 +4,10 @@ import Marquee from '@ui/effects/Marquee.astro';
 import SiteHeader from '@ui/navigators/SiteHeader.astro';
 import SiteFooter from '@ui/navigators/SiteFooter.astro';
 import CatalogBrowser from '@features/catalog/components/CatalogBrowser.vue';
-import { HTTP_CONFIG, SITE } from '@/config/index.config';
+import { HTTP_CONFIG } from '@/config/index.config';
 import { useConfiguredCatalogService } from '@/composables/services/catalog';
 import { buildCatalogItemList } from '@/features/seo/lib/jsonld';
+import { resolveDefaultSiteOrigin } from '@/features/seo/lib/site-origin';
 
 // SSR-friendly: serialize data so the Vue island can hydrate without a re-fetch.
 const catalogService = useConfiguredCatalogService();
@@ -28,8 +29,12 @@ Astro.response.headers.set(
   userId ? HTTP_CONFIG.cacheControl.private : HTTP_CONFIG.cacheControl.publicCatalog
 );
 
-const siteUrl = (Astro.site ?? new URL(SITE.url)).toString();
-const jsonLd = buildCatalogItemList(siteUrl, initialMangas);
+// The layout drops JSON-LD when there is no real origin; avoid building URLs
+// against a placeholder host in the first place.
+const { origin: siteOrigin } = resolveDefaultSiteOrigin(
+  Astro.site?.origin ?? import.meta.env.PUBLIC_SITE_URL
+);
+const jsonLd = siteOrigin ? buildCatalogItemList(siteOrigin, initialMangas) : undefined;
 ---
 
 <BaseLayout

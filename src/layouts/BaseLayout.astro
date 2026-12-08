@@ -7,6 +7,7 @@ import '@/styles/global.css';
 import { SITE, STORAGE_KEYS } from '@/config/index.config';
 import { buildCanonical, buildPageTitle, absoluteUrl } from '@/features/seo/lib/metadata';
 import { buildSiteGraph, type JsonLdGraph } from '@/features/seo/lib/jsonld';
+import { resolveDefaultSiteOrigin } from '@/features/seo/lib/site-origin';
 
 export interface BaseLayoutProps {
   title: string;
@@ -21,22 +22,34 @@ const {
   title,
   description = SITE.description,
   ogImage = '/og-default.png',
-  noindex = false,
+  noindex: pageNoindex = false,
   jsonLd,
 } = Astro.props;
 
-const siteUrl = (Astro.site ?? new URL(SITE.url)).toString();
+/**
+ * Without a real domain every absolute URL would point at a placeholder that
+ * Google could index. The site opts out as a whole until `PUBLIC_SITE_URL` is
+ * an owned domain; `robots.txt` mirrors this decision.
+ */
+const { origin: siteOrigin } = resolveDefaultSiteOrigin(
+  Astro.site?.origin ?? import.meta.env.PUBLIC_SITE_URL
+);
+const noindex = pageNoindex || siteOrigin === null;
+const siteUrl = siteOrigin ?? Astro.url.origin;
 const fullTitle = buildPageTitle(title, SITE.name);
 const canonical = buildCanonical(Astro.url.pathname, siteUrl, noindex);
 const ogImageUrl = absoluteUrl(ogImage, siteUrl);
+// JSON-LD carries absolute ids, so it is only meaningful with a real origin.
 const siteGraph =
-  jsonLd ??
-  buildSiteGraph({
-    siteUrl,
-    name: SITE.name,
-    description: SITE.description,
-    locale: SITE.locale,
-  });
+  siteOrigin === null
+    ? null
+    : (jsonLd ??
+      buildSiteGraph({
+        siteUrl,
+        name: SITE.name,
+        description: SITE.description,
+        locale: SITE.locale,
+      }));
 
 // Open Graph expects `language_TERRITORY`; `es-419` is not a valid value.
 const ogLocale = SITE.locale === 'es-419' ? 'es_LA' : String(SITE.locale).replace('-', '_');
@@ -82,23 +95,29 @@ const ogLocale = SITE.locale === 'es-419' ? 'es_LA' : String(SITE.locale).replac
     <meta property="og:type" content="website" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonical ?? absoluteUrl(Astro.url.pathname, siteUrl)} />
+    <!-- Social URLs are absolute or absent: a preview pointing at a placeholder
+         domain is worse than no preview at all. -->
+    {siteOrigin && (
+      <meta property="og:url" content={canonical ?? absoluteUrl(Astro.url.pathname, siteUrl)} />
+    )}
     <meta property="og:site_name" content={SITE.name} />
     <meta property="og:locale" content={ogLocale} />
-    <meta property="og:image" content={ogImageUrl} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta
-      property="og:image:type"
-      content={ogImageUrl.endsWith('.png') ? 'image/png' : 'image/svg+xml'}
-    />
+    {siteOrigin && <meta property="og:image" content={ogImageUrl} />}
+    {siteOrigin && <meta property="og:image:width" content="1200" />}
+    {siteOrigin && <meta property="og:image:height" content="630" />}
+    {siteOrigin && (
+      <meta
+        property="og:image:type"
+        content={ogImageUrl.endsWith('.png') ? 'image/png' : 'image/svg+xml'}
+      />
+    )}
     <meta property="og:image:alt" content={`${SITE.name} — ${SITE.tagline}`} />
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={fullTitle} />
     <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={ogImageUrl} />
+    {siteOrigin && <meta name="twitter:image" content={ogImageUrl} />}
     <meta name="twitter:image:alt" content={`${SITE.name} — ${SITE.tagline}`} />
     <meta name="twitter:site" content={SITE.twitter} />
 
@@ -106,8 +125,11 @@ const ogLocale = SITE.locale === 'es-419' ? 'es_LA' : String(SITE.locale).replac
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
-    <!-- Site schema (pages may pass a richer @graph) -->
-    <script is:inline type="application/ld+json" set:html={JSON.stringify(siteGraph)} />
+    <!-- Site schema (pages may pass a richer @graph). Omitted without a real
+         origin: its @id values are absolute and would be indexed as real URLs. -->
+    {siteGraph && (
+      <script is:inline type="application/ld+json" set:html={JSON.stringify(siteGraph)} />
+    )}
   </head>
 
   <body class="min-h-screen overflow-x-hidden bg-paper text-ink font-body antialiased">
