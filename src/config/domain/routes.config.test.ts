@@ -27,7 +27,7 @@ describe('route builders', () => {
   it('points every navigation entry at a distinct, existing destination', () => {
     const hrefs = NAV.map((entry) => entry.href);
 
-    expect(hrefs).toEqual([ROUTES.catalog, `${ROUTES.catalog}#generos`, ROUTES.readingList]);
+    expect(hrefs).toEqual([ROUTES.catalog, `${ROUTES.catalog}#generos`, ROUTES.account]);
     expect(new Set(hrefs).size).toBe(hrefs.length);
   });
 });

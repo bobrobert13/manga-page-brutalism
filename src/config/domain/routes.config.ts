@@ -24,9 +24,12 @@ export const ROUTES = {
 /**
  * Top navigation. Only destinations that exist: duplicated entries pointing at
  * the catalog ("Lanzamientos", "Comunidad") were worse than fewer links.
+ *
+ * "Mi cuenta" apunta al dashboard: la biblioteca personal solo puede existir
+ * para una persona identificada, así que no tiene una vista pública propia.
  */
 export const NAV = [
   { label: 'Biblioteca', href: ROUTES.catalog, index: '/01' },
   { label: 'Géneros', href: `${ROUTES.catalog}#generos`, index: '/02' },
-  { label: 'Mi lista', href: ROUTES.readingList, index: '/03' },
+  { label: 'Mi cuenta', href: ROUTES.account, index: '/03' },
 ] as const;
