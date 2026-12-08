@@ -76,6 +76,60 @@ describe('useLibraryFixtureService', () => {
     expect(result.ok && result.data.reading).toEqual([]);
   });
 
+  it('drops a title whose chapter number is not readable', async () => {
+    const service = useLibraryFixtureService({
+      userId: 'reader-contract',
+      catalog: catalogWith({
+        getChapters: async () => ({
+          ok: true,
+          data: [{ number: 'extra', title: 'Especial', publishedAt: 'ayer' }],
+        }),
+      }),
+      now: NOW,
+    });
+
+    const result = await service.getSummary();
+
+    expect(result.ok && result.data.reading).toEqual([]);
+  });
+
+  it('drops a title when the page count cannot be resolved', async () => {
+    const failed = useLibraryFixtureService({
+      userId: 'reader-contract',
+      catalog: catalogWith({
+        getChapterPageCount: async () =>
+          failure(createServiceError('not_found', 'Sin páginas', { status: 404 })),
+      }),
+      now: NOW,
+    });
+    const empty = useLibraryFixtureService({
+      userId: 'reader-contract',
+      catalog: catalogWith({ getChapterPageCount: async () => ({ ok: true, data: 0 }) }),
+      now: NOW,
+    });
+
+    const [failedResult, emptyResult] = await Promise.all([
+      failed.getSummary(),
+      empty.getSummary(),
+    ]);
+
+    expect(failedResult.ok && failedResult.data.reading).toEqual([]);
+    expect(emptyResult.ok && emptyResult.data.reading).toEqual([]);
+  });
+
+  it('falls back to the current clock when no `now` is injected', async () => {
+    const service = useLibraryFixtureService({
+      userId: 'reader-contract',
+      catalog: useCatalogFixtureService(),
+    });
+
+    const result = await service.getSummary();
+
+    expect(result.ok).toBe(true);
+    if (result.ok)
+      expect(Date.parse(result.data.reading[0]?.updatedAt ?? '')).toBeLessThanOrEqual(Date.now());
+  });
+
   it('uses the catalog it was given instead of importing one', async () => {
     const single = MANGAS[0];
     if (!single) throw new Error('The catalog fixture needs at least one title.');

@@ -57,7 +57,7 @@ function readingEntry(manga: Manga, seed: number, index: number, now: number): L
   };
 }
 
-function savedEntry(manga: Manga, seed: number, index: number, now: number): LibraryEntry {
+function savedEntry(manga: Manga, index: number, now: number): LibraryEntry {
   return {
     manga,
     shelf: LIBRARY_SHELF.saved,
@@ -82,7 +82,7 @@ export function buildSyntheticLibrary(
 
   return {
     reading: readingMangas.map((manga, index) => readingEntry(manga, seed, index, now)),
-    saved: savedMangas.map((manga, index) => savedEntry(manga, seed, index, now)),
+    saved: savedMangas.map((manga, index) => savedEntry(manga, index, now)),
     source: 'fixture',
   };
 }
