@@ -167,7 +167,7 @@ historial sobreviva a un deploy.
 [titulo/[slug]/[chapter].astro]  SSR · Clerk
         │ userId, mangaSlug
         ▼
-  <ChatDock client:idle>         isla hermana del visor, no dentro de MangaViewer
+  <ChatDock>                     cuarto control de .vp-dock__bar dentro de MangaViewer
         ├─ GET /api/chat/token ─► SSR + jose HS256 ─► { sub, info{name,avatar}, exp }
         ▼
   centrifuge-js ──wss──► [Centrifugo] ──► Redis 7 (AOF · noeviction)
@@ -177,6 +177,10 @@ historial sobreviva a un deploy.
 
 Decisiones que sostienen el modelo:
 
+- **El chat es un control de la barra.** Vive dentro de `MangaViewer` para
+  compartir `useViewerChromeVisible`, la altura táctil de 48px y el anclaje del
+  panel relativo al control (como Ajustes). Antes flotaba fijo y tapaba Ajustes
+  y la nav de página en móvil.
 - **Sala por manga**, no por capítulo: `manga:<slug>`. Dos personas leyendo
   capítulos distintos de la misma obra comparten sala, y el contador dice
   cuántas hay leyendo.

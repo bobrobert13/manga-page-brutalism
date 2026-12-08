@@ -54,6 +54,9 @@ export interface UseChatChannelOptions {
   createClient?: (url: string, token: string) => ChatClientPort;
 }
 
+/** Por qué un envío no llegó: la UI necesita distinguir throttle de falla. */
+export type ChatSendResult = 'sent' | 'throttled' | 'invalid' | 'offline' | 'failed';
+
 export interface ChatChannel {
   channel: string;
   state: Ref<ChatConnectionState>;
@@ -61,19 +64,24 @@ export interface ChatChannel {
   readerCount: Ref<number>;
   /** `true` cuando hay con quién conversar (≥ umbral de presencia). */
   isActive: Ref<boolean>;
-  send: (text: string) => Promise<boolean>;
+  send: (text: string) => Promise<ChatSendResult>;
 }
 
 /**
  * Cliente real: `centrifuge` se carga acá y no en el scope del módulo para no
  * arrastrar una dependencia de navegador al grafo del servidor.
  */
-async function loadCentrifugeClient(url: string, token: string): Promise<ChatClientPort> {
+async function loadCentrifugeClient(
+  url: string,
+  token: string,
+  refreshToken: () => Promise<string>
+): Promise<ChatClientPort> {
   const { Centrifuge } = await import('centrifuge');
   return new Centrifuge(url, {
     token,
-    // El SDK pide un token nuevo cuando el actual está por expirar.
-    getToken: async () => token,
+    // El SDK pide un token nuevo cuando el actual está por expirar: hay que
+    // volver al servicio, no devolver el token que ya venció.
+    getToken: refreshToken,
   }) as unknown as ChatClientPort;
 }
 
@@ -186,10 +194,16 @@ export function useChatChannel(options: UseChatChannelOptions): ChatChannel {
       return;
     }
 
+    const refreshToken = async (): Promise<string> => {
+      const result = await options.getToken();
+      if (!result.ok) throw new Error('No se pudo renovar el token del chat.');
+      return result.data.token;
+    };
+
     try {
       client =
         options.createClient?.(options.url, tokenResult.data.token) ??
-        (await loadCentrifugeClient(options.url, tokenResult.data.token));
+        (await loadCentrifugeClient(options.url, tokenResult.data.token, refreshToken));
     } catch {
       state.value = 'error';
       return;
@@ -206,18 +220,19 @@ export function useChatChannel(options: UseChatChannelOptions): ChatChannel {
     client.connect();
   }
 
-  async function send(text: string): Promise<boolean> {
-    if (!subscription || !isChatPayload({ text })) return false;
+  async function send(text: string): Promise<ChatSendResult> {
+    if (!subscription) return 'offline';
+    if (!isChatPayload({ text })) return 'invalid';
 
     const now = Date.now();
-    if (now - lastSentAt < CHAT_CONFIG.sendThrottleMs) return false;
+    if (now - lastSentAt < CHAT_CONFIG.sendThrottleMs) return 'throttled';
     lastSentAt = now;
 
     try {
       await subscription.publish({ text: normalizeText(text) });
-      return true;
+      return 'sent';
     } catch {
-      return false;
+      return 'failed';
     }
   }
 

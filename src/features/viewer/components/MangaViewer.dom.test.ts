@@ -23,6 +23,16 @@ vi.mock('@/features/viewer/tour/tour.driver', () => ({
   toExitReason: () => 'skipped',
 }));
 
+// The chat composable opens a channel on mount; the viewer test only cares that
+// the control is placed in the dock, so the island is replaced by a marker.
+vi.mock('@/features/chat/components/ChatDock.vue', () => ({
+  default: {
+    name: 'ChatDock',
+    props: ['mangaSlug', 'mangaTitle'],
+    template: '<div data-chat-stub :data-slug="mangaSlug" :data-title="mangaTitle" />',
+  },
+}));
+
 const PROPS = {
   mangaTitle: 'Berserk',
   mangaSlug: 'berserk',
@@ -75,6 +85,20 @@ describe('MangaViewer', () => {
     // The floating chrome that used to cover the stage is gone.
     expect(wrapper.find('.vp-fab').exists()).toBe(false);
     expect(wrapper.find('.vp-stage__counter').exists()).toBe(false);
+  });
+
+  it('mounts the chat as a fourth control of the dock bar for signed-in readers', () => {
+    const wrapper = shallowMount(MangaViewer, { props: { ...PROPS, userId: 'user_1' } });
+
+    const chat = wrapper.get('.vp-dock__bar').get('[data-chat-stub]');
+    expect(chat.attributes('data-slug')).toBe(PROPS.mangaSlug);
+    expect(chat.attributes('data-title')).toBe(PROPS.mangaTitle);
+  });
+
+  it('keeps the chat unmounted for anonymous readers', () => {
+    const wrapper = mountViewer();
+
+    expect(wrapper.find('[data-chat-stub]').exists()).toBe(false);
   });
 
   it('keeps the chapter row reachable in the dock on every mount', () => {

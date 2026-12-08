@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { ref } from 'vue';
 import type * as ConfigModule from '@/config/index.config';
 import type { ChatChannel } from '../composables/useChatChannel';
@@ -65,13 +65,28 @@ describe('ChatDock', () => {
     expect(useChatChannelMock).not.toHaveBeenCalled();
   });
 
-  it('shows the reader count even with a single reader', () => {
+  it('shows the reader count and why the room is closed with a single reader', () => {
     const wrapper = mount(ChatDock, {
       props: { mangaSlug: 'berserk', mangaTitle: 'Berserk' },
     });
 
     expect(wrapper.text()).toContain('1');
-    expect(wrapper.text().toLowerCase()).toContain('leyendo');
+    expect(wrapper.text().toLowerCase()).toContain('falta 1');
+    expect(wrapper.get('[data-chat-toggle]').attributes('title')).toContain('dos lectores');
+  });
+
+  it('announces when the room becomes available', async () => {
+    const wrapper = mount(ChatDock, {
+      props: { mangaSlug: 'berserk', mangaTitle: 'Berserk' },
+    });
+
+    expect(wrapper.get('[role="status"]').text()).toBe('');
+
+    channelMock.isActive.value = true;
+    channelMock.readerCount.value = 2;
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.get('[role="status"]').text()).toContain('disponible');
   });
 
   it('keeps the conversation closed with one reader', () => {
@@ -125,7 +140,7 @@ describe('ChatDock', () => {
 
   it('sends on Enter and not on Shift+Enter', async () => {
     resetChannel({ readerCount: ref(2), isActive: ref(true) });
-    const send = vi.fn().mockResolvedValue(true);
+    const send = vi.fn().mockResolvedValue('sent');
     (channelMock as unknown as { send: typeof send }).send = send;
 
     const wrapper = mount(ChatDock, {
@@ -155,5 +170,35 @@ describe('ChatDock', () => {
     await input.setValue('a'.repeat(600));
 
     expect(wrapper.find('[data-chat-send]').attributes('disabled')).toBeDefined();
+  });
+
+  it('disables sending while the channel is reconnecting', async () => {
+    resetChannel({ readerCount: ref(2), isActive: ref(true), state: ref('reconnecting') });
+
+    const wrapper = mount(ChatDock, {
+      props: { mangaSlug: 'berserk', mangaTitle: 'Berserk' },
+    });
+    await wrapper.find('[data-chat-toggle]').trigger('click');
+    await wrapper.find('[data-chat-input]').setValue('hola');
+
+    expect(wrapper.find('[data-chat-send]').attributes('disabled')).toBeDefined();
+    expect(wrapper.text().toLowerCase()).toContain('reconectando');
+  });
+
+  it('shows feedback when a send fails', async () => {
+    resetChannel({ readerCount: ref(2), isActive: ref(true) });
+    const send = vi.fn().mockResolvedValue('failed');
+    (channelMock as unknown as { send: typeof send }).send = send;
+
+    const wrapper = mount(ChatDock, {
+      props: { mangaSlug: 'berserk', mangaTitle: 'Berserk' },
+    });
+    await wrapper.find('[data-chat-toggle]').trigger('click');
+    await wrapper.find('[data-chat-input]').setValue('hola');
+    await wrapper.find('[data-chat-input]').trigger('keydown', { key: 'Enter' });
+    await flushPromises();
+
+    expect(wrapper.text().toLowerCase()).toContain('no se envió');
+    expect(wrapper.find<HTMLTextAreaElement>('[data-chat-input]').element.value).toBe('hola');
   });
 });

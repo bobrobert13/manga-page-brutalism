@@ -1,17 +1,19 @@
 <script setup lang="ts">
 /**
- * ChatDock — isla de chat de un manga.
+ * ChatDock — sala de chat de un manga.
  *
- * Vive fuera del árbol de `MangaViewer`: el visor es fullscreen y el chat es un
- * dock flotante independiente, así que solo necesita el slug y el título.
+ * Se monta como cuarto control de `.vp-dock__bar` dentro de `MangaViewer`, así
+ * comparte la altura táctil de la barra, el auto-hide del chrome y deja el
+ * panel anclado al control en vez de flotar sobre el arte.
  *
  * El contador "N leyendo" siempre está visible; el panel de conversación solo se
  * habilita con dos lectores o más (con una sola persona no hay con quién hablar).
  */
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { CHAT_CONFIG, readChatUrl } from '@/config/index.config';
 import { useChatChannel } from '../composables/useChatChannel';
 import { useChatTokenService } from '@/composables/services/chat/useChatTokenService';
+import { useViewerChromeVisible } from '@/features/viewer/composables/useViewerChromeVisible';
 
 const props = defineProps<{
   mangaSlug: string;
@@ -20,6 +22,7 @@ const props = defineProps<{
 
 const chatUrl = readChatUrl();
 const enabled = chatUrl.length > 0;
+const isChromeVisible = useViewerChromeVisible();
 const isOpen = ref(false);
 const draft = ref('');
 const inputElement = ref<HTMLTextAreaElement | null>(null);
@@ -41,9 +44,61 @@ const state = channel?.state ?? ref('disabled');
 
 const readerLabel = computed(() => `${readerCount.value} leyendo`);
 const canOpen = computed(() => enabled && isActive.value);
+
+/**
+ * Motivo visible del gate: con una sola persona el control dice cuántos
+ * lectores faltan, en vez de esconder la regla en el `aria-label`.
+ */
+const gateLabel = computed(() => {
+  const missing = CHAT_CONFIG.presenceThreshold - readerCount.value;
+  if (missing <= 0) return 'Leyendo';
+  return missing === 1 ? 'Falta 1' : `Faltan ${missing}`;
+});
+const toggleLabel = computed(() => (canOpen.value ? 'Leyendo' : gateLabel.value));
+
+const announcement = ref('');
+watch(canOpen, (open) => {
+  if (!open) {
+    announcement.value = '';
+    return;
+  }
+  announcement.value = `Hay ${readerCount.value} lectores. El chat está disponible.`;
+});
+const isConnected = computed(() => state.value === 'connected');
+const sendPending = ref(false);
+const sendNotice = ref<{ tone: 'error' | 'info'; text: string } | null>(null);
+
 const canSend = computed(
-  () => draft.value.length <= CHAT_CONFIG.maxMessageLength && draft.value.trim().length > 0
+  () =>
+    enabled &&
+    isConnected.value &&
+    !sendPending.value &&
+    draft.value.length <= CHAT_CONFIG.maxMessageLength &&
+    draft.value.trim().length > 0
 );
+
+const sendButtonLabel = computed(() => {
+  if (sendPending.value) return 'Enviando…';
+  if (!isConnected.value) return 'Sin conexión';
+  return 'Enviar';
+});
+
+const connectionHint = computed(() => {
+  switch (state.value) {
+    case 'connecting':
+      return 'Conectando…';
+    case 'reconnecting':
+      return 'Reconectando… vas a poder enviar al volver.';
+    case 'error':
+      return 'Sin conexión. Recargá para reintentar.';
+    default:
+      return '';
+  }
+});
+
+watch(draft, () => {
+  if (sendNotice.value) sendNotice.value = null;
+});
 
 const statusLabel = computed(() => {
   switch (state.value) {
@@ -77,11 +132,25 @@ function closePanel(): void {
 
 async function submit(): Promise<void> {
   if (!channel || !canSend.value) return;
-  if (!(await channel.send(draft.value))) return;
 
-  draft.value = '';
-  await nextTick();
-  inputElement.value?.focus();
+  sendPending.value = true;
+  sendNotice.value = null;
+  const result = await channel.send(draft.value);
+  sendPending.value = false;
+
+  if (result === 'sent') {
+    draft.value = '';
+    await nextTick();
+    inputElement.value?.focus();
+    return;
+  }
+
+  sendNotice.value =
+    result === 'throttled'
+      ? { tone: 'info', text: 'Esperá un segundo antes de enviar otro.' }
+      : result === 'invalid'
+        ? { tone: 'error', text: 'Escribí un mensaje para enviar.' }
+        : { tone: 'error', text: 'No se envió. Probá de nuevo.' };
 }
 
 function onKeydown(event: KeyboardEvent): void {
@@ -97,13 +166,14 @@ function onKeydown(event: KeyboardEvent): void {
   <div
     v-if="enabled"
     data-chat-dock
-    class="fixed right-3.5 bottom-[calc(env(safe-area-inset-bottom,0px)+14px)] z-40 flex flex-col items-end gap-2.5 font-mono"
+    class="vp-chat"
+    :class="{ 'vp-chrome--hidden': !isChromeVisible && !isOpen }"
   >
     <button
       ref="toggleElement"
       type="button"
       data-chat-toggle
-      class="brutal-border flex min-h-11 items-center gap-2 bg-yellow px-3 py-2 text-[10px] font-bold tracking-[0.14em] text-brand-ink uppercase shadow-[4px_4px_0_0_var(--color-ink)] disabled:cursor-not-allowed disabled:bg-paper disabled:text-ink"
+      class="vp-chat__btn"
       :disabled="!canOpen"
       :aria-expanded="isOpen"
       :aria-controls="isOpen ? 'chat-panel' : undefined"
@@ -112,18 +182,25 @@ function onKeydown(event: KeyboardEvent): void {
           ? `Chat de ${mangaTitle}, ${readerLabel}`
           : `Chat de ${mangaTitle}: ${readerLabel}. Se habilita con dos lectores.`
       "
+      :title="
+        canOpen
+          ? `Chat de ${mangaTitle}: ${readerLabel}`
+          : `Se habilita con dos lectores (${readerLabel})`
+      "
       @click="togglePanel"
     >
-      <span class="nums text-sm" aria-hidden="true">{{ readerCount }}</span>
-      <span>{{ readerLabel }}</span>
+      <span class="vp-chat__count" aria-hidden="true">{{ readerCount }}</span>
+      <span class="vp-chat__label">{{ toggleLabel }}</span>
     </button>
+
+    <p class="sr-only" role="status" aria-live="polite">{{ announcement }}</p>
 
     <section
       v-if="isOpen && canOpen"
       id="chat-panel"
       data-chat-panel
       role="region"
-      class="brutal-border flex max-h-[min(60vh,460px)] w-[min(340px,calc(100vw-28px))] flex-col bg-paper text-ink shadow-[6px_6px_0_0_var(--color-ink)]"
+      class="vp-chat__panel brutal-border flex max-h-[min(60vh,460px)] w-[min(340px,calc(100vw-28px))] flex-col bg-paper font-mono text-ink shadow-[6px_6px_0_0_var(--color-ink)]"
       :aria-label="`Chat de ${mangaTitle}`"
       @keydown.escape.stop.prevent="closePanel"
     >
@@ -167,6 +244,11 @@ function onKeydown(event: KeyboardEvent): void {
         Nadie habló todavía. Escribí lo primero, se borra en tres días.
       </p>
 
+      <p v-if="connectionHint" class="vp-chat__hint" role="status">{{ connectionHint }}</p>
+      <p v-if="sendNotice" class="vp-chat__notice" :data-tone="sendNotice.tone" role="status">
+        {{ sendNotice.text }}
+      </p>
+
       <form
         class="flex items-stretch gap-1.5 border-t-[3px] border-ink px-3 py-2.5"
         @submit.prevent="submit"
@@ -189,9 +271,130 @@ function onKeydown(event: KeyboardEvent): void {
           class="min-w-16 shrink-0 border-[3px] border-ink bg-red px-2.5 py-1.5 text-[10px] font-bold tracking-[0.1em] text-brand-ink uppercase disabled:cursor-not-allowed disabled:opacity-50"
           :disabled="!canSend"
         >
-          Enviar
+          {{ sendButtonLabel }}
         </button>
       </form>
     </section>
   </div>
 </template>
+
+<style scoped>
+.vp-chat {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: stretch;
+  transition: opacity 200ms ease;
+}
+
+.vp-chat.vp-chrome--hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Same grammar as the settings control: a band cell, not a floating pill. */
+.vp-chat__btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 56px;
+  min-height: 48px;
+  padding: 4px 10px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border: 0;
+  border-left: 3px solid var(--color-ink);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.vp-chat__btn:hover:not(:disabled),
+.vp-chat__btn:focus-visible:not(:disabled) {
+  background: var(--color-ink);
+  color: var(--color-paper);
+  outline: none;
+}
+
+.vp-chat__btn[aria-expanded='true'] {
+  background: var(--color-yellow);
+  color: var(--color-ink);
+}
+
+/* Disabled is a state, not a dimmer yellow: muted text and a diagonal plate. */
+.vp-chat__btn:disabled {
+  cursor: not-allowed;
+  color: var(--color-muted-on-paper);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 4px,
+    var(--color-ink-alpha-06) 4px 8px
+  );
+}
+
+.vp-chat__count {
+  font-size: 18px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.vp-chat__label {
+  font-size: 8px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.vp-chat__hint,
+.vp-chat__notice {
+  margin: 0;
+  padding: 6px 12px;
+  border-top: 2px solid var(--color-ink);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.vp-chat__hint {
+  color: var(--color-muted-on-paper);
+}
+
+.vp-chat__notice[data-tone='error'] {
+  color: var(--color-red-text);
+}
+
+.vp-chat__notice[data-tone='info'] {
+  color: var(--color-muted-on-paper);
+}
+
+/* Panel anchored to the control, like the settings panel. */
+.vp-chat__panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 14px);
+  z-index: 40;
+}
+
+@media (max-width: 479px) {
+  .vp-chat__panel {
+    position: fixed;
+    /* Inset by the shadow offset so the 6px block shadow is never clipped. */
+    inset: auto 14px 14px;
+    width: auto;
+    max-height: min(76dvh, 560px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vp-chat,
+  .vp-chat__btn {
+    transition: none;
+  }
+}
+</style>

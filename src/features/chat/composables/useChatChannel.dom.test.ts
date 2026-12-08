@@ -230,9 +230,23 @@ describe('useChatChannel', () => {
     const first = await result.send('hola');
     const second = await result.send('otra vez');
 
-    expect(first).toBe(true);
-    expect(second).toBe(false);
+    expect(first).toBe('sent');
+    expect(second).toBe('throttled');
     expect(created.sub.publish).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a failed publish instead of swallowing it', async () => {
+    const { result } = mountChannel({
+      mangaSlug: 'berserk',
+      url: 'ws://test',
+      getToken: vi.fn().mockResolvedValue({ ok: true, data: { token: 't', expiresAt: 0 } }),
+      createClient: () => client,
+    });
+    await flush();
+
+    created.sub.publish = vi.fn().mockRejectedValue(new Error('offline'));
+
+    expect(await result.send('hola')).toBe('failed');
   });
 
   it('refuses to send empty text', async () => {
@@ -244,7 +258,7 @@ describe('useChatChannel', () => {
     });
     await flush();
 
-    expect(await result.send('   ')).toBe(false);
+    expect(await result.send('   ')).toBe('invalid');
     expect(created.sub.publish).not.toHaveBeenCalled();
   });
 

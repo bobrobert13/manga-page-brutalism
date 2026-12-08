@@ -5,7 +5,6 @@
  */
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import MangaViewer from '@features/viewer/components/MangaViewer.vue';
-import ChatDock from '@features/chat/components/ChatDock.vue';
 import {
   HTTP_CONFIG,
   ROUTES,
@@ -123,6 +122,4 @@ const jsonLd = buildBookGraph({
     prevChapterLabel={prev ? `Cap. ${prev.number}` : null}
     nextChapterLabel={next ? `Cap. ${next.number}` : null}
   />
-
-  {userId && <ChatDock client:idle mangaSlug={slug} mangaTitle={manga.title} />}
 </BaseLayout>

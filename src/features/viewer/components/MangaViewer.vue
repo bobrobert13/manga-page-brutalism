@@ -13,6 +13,7 @@ import ViewerIndicator from './ViewerIndicator.vue';
 import ViewerControls from './ViewerControls.vue';
 import ViewerChapterNav from './ViewerChapterNav.vue';
 import ViewerFeedback from './ViewerFeedback.vue';
+import ChatDock from '@/features/chat/components/ChatDock.vue';
 
 const props = withDefaults(defineProps<ViewerProps>(), {
   initialMode: VIEWER_CONFIG.defaultMode,
@@ -116,6 +117,11 @@ function onClose() {
       <div class="vp-dock__bar">
         <ViewerIndicator />
         <ViewerControls />
+        <ChatDock
+          v-if="props.userId"
+          :manga-slug="props.mangaSlug"
+          :manga-title="props.mangaTitle"
+        />
       </div>
     </footer>
 
