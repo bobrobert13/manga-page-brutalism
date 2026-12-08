@@ -6,9 +6,8 @@ import type { Manga } from '@/types/manga';
  * Datos de ejemplo mientras el endpoint no existe.
  *
  * Es deliberadamente determinista: la misma sesión ve siempre la misma
- * biblioteca, así las capturas y los tests no cambian entre corridas. La UI
- * muestra una marca de "datos de ejemplo" cuando `source === 'fixture'`, así
- * nada de esto se presenta como actividad real.
+ * biblioteca, así las capturas y los tests no cambian entre corridas. El
+ * summary marca `source: 'fixture'` para distinguirlo del adapter HTTP.
  */
 
 const READING_COUNT = 3;
