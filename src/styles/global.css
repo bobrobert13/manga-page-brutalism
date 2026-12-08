@@ -360,6 +360,16 @@
     background-color: var(--color-ink);
     color: var(--color-paper);
   }
+
+  /* Reading progress — track + fill. The fill is the only accent, so the
+     percentage next to it stays the readable part. */
+  .track {
+    background-color: var(--color-ink-alpha-20);
+    border: 2px solid var(--color-ink);
+  }
+  .fill {
+    background-color: var(--color-red);
+  }
 }
 
 /* -----------------------------------------------------------------------------

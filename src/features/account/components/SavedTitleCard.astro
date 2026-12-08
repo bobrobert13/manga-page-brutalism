@@ -1,0 +1,31 @@
+---
+/**
+ * SavedTitleCard — un título guardado, resuelto contra el catálogo.
+ */
+import CoverArt from '@features/detail/components/CoverArt.astro';
+import { ROUTES } from '@/config/index.config';
+import type { LibraryEntry } from '@/types/library';
+
+interface Props {
+  entry: LibraryEntry;
+}
+
+const { entry } = Astro.props;
+const { manga } = entry;
+---
+
+<li>
+  <a
+    href={ROUTES.title(manga.slug)}
+    class="card-hover brutal-border block overflow-hidden bg-paper focus-visible:outline-3"
+  >
+    <CoverArt manga={manga} badges badgeSize="sm" title={manga.title} />
+
+    <div class="p-3">
+      <h3 class="font-display truncate text-sm leading-tight md:text-base">{manga.title}</h3>
+      <p class="font-mono mt-1 truncate text-[9px] uppercase tracking-[0.15em] text-muted">
+        {manga.author}
+      </p>
+    </div>
+  </a>
+</li>

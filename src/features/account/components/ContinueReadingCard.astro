@@ -1,0 +1,73 @@
+---
+/**
+ * ContinueReadingCard — un título abierto, con la portada, el capítulo exacto y
+ * el avance dentro de él. La tarjeta entera es el enlace: "continuar" es un
+ * solo gesto.
+ */
+import CoverArt from '@features/detail/components/CoverArt.astro';
+import { LIBRARY_CONFIG, ROUTES } from '@/config/index.config';
+import {
+  progressLabel,
+  progressPercent,
+  relativeReadingValue,
+} from '@/features/account/lib/library-display';
+import type { LibraryEntry } from '@/types/library';
+
+interface Props {
+  entry: LibraryEntry;
+}
+
+const { entry } = Astro.props;
+const { manga, lastChapter } = entry;
+
+const percent = progressPercent(entry);
+const label = progressLabel(entry);
+const relative = relativeReadingValue(entry.updatedAt, Date.now());
+const href = lastChapter ? ROUTES.chapter(manga.slug, lastChapter) : ROUTES.title(manga.slug);
+const genre = manga.genres[0];
+const isRecent =
+  Date.now() - Date.parse(entry.updatedAt) < LIBRARY_CONFIG.recentWindowHours * 3_600_000;
+---
+
+<li>
+  <a
+    href={href}
+    class="card-hover brutal-border group flex h-full flex-col overflow-hidden bg-paper focus-visible:outline-3"
+    aria-label={`Continuar ${manga.title}${lastChapter ? ` en el capítulo ${lastChapter}` : ''}`}
+  >
+    <div class="relative">
+      <CoverArt manga={manga} title={manga.title} />
+
+      {lastChapter !== undefined && (
+        <span class="absolute right-2 bottom-2 z-10 bg-yellow px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-brand-ink">
+          Cap. {lastChapter}
+        </span>
+      )}
+    </div>
+
+    <div class="flex flex-1 flex-col p-3">
+      <h3 class="font-display truncate text-sm leading-tight transition-colors group-hover:text-red-text md:text-base">
+        {manga.title}
+      </h3>
+      <p class="font-mono mt-1 truncate text-[9px] uppercase tracking-[0.15em] text-muted">
+        {manga.author}
+        {genre ? ` · ${genre}` : ''}
+      </p>
+
+      <p class="mt-2 text-xs leading-snug">
+        {label ? <span class="font-bold nums">{label}</span> : 'Sin progreso guardado'}
+        <span class="text-muted"> · {relative}</span>
+        {isRecent && <span class="sr-only"> (lectura reciente)</span>}
+      </p>
+
+      {percent !== null && (
+        <div class="mt-auto flex items-center gap-2 pt-3">
+          <span class="track block h-[10px] flex-1 overflow-hidden" aria-hidden="true">
+            <span class="fill block h-full" style={`width: ${percent}%`}></span>
+          </span>
+          <span class="font-mono nums shrink-0 text-[10px] font-bold">{percent}%</span>
+        </div>
+      )}
+    </div>
+  </a>
+</li>

@@ -118,7 +118,12 @@ const jsonLd = mergeGraphs([
             </button>
           )}
           <div class="flex gap-2">
-            <SaveToListButton client:visible scope={listScope} slug={slug} />
+            <SaveToListButton
+              client:visible
+              scope={listScope}
+              slug={slug}
+              signedIn={Boolean(viewerId)}
+            />
             <ShareButton
               client:visible
               title={manga.title}

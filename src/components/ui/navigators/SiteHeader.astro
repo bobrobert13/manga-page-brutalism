@@ -12,7 +12,7 @@ import { clerkAppearance } from '@/features/auth/lib/clerk-appearance';
 
 interface Props {
   /** Highlight which top-level destination is active. */
-  active?: 'biblioteca' | 'generos' | 'lanzamientos' | 'comunidad' | 'home';
+  active?: 'biblioteca' | 'generos' | 'lanzamientos' | 'comunidad' | 'home' | 'cuenta';
   /** Make header sticky on scroll. */
   sticky?: boolean;
 }
@@ -36,12 +36,13 @@ const headerClass = sticky
       class="hidden lg:flex items-center gap-9 font-mono text-xs uppercase tracking-[0.18em]"
     >
       {NAV.map((item) => {
+        const normalizedLabel = item.label
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '');
+        // "Mi cuenta" no coincide con el slug de la ruta: se resuelve por href.
         const isActive =
-          active ===
-          item.label
-            .toLowerCase()
-            .normalize('NFD')
-            .replace(/[\u0300-\u036f]/g, '');
+          active === 'cuenta' ? item.href === ROUTES.account : active === normalizedLabel;
         return (
           <a
             href={item.href}
@@ -74,7 +75,7 @@ const headerClass = sticky
       ) : (
         <a
           href={ROUTES.login}
-          class="brutal-border brutal-shadow bg-ink text-paper px-4 py-2 font-mono text-xs uppercase tracking-[0.18em] transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none"
+          class="brutal-border brutal-shadow bg-ink text-paper whitespace-nowrap px-4 py-2 font-mono text-xs uppercase tracking-[0.18em] transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none"
         >
           Ingresar <span aria-hidden="true">→</span>
         </a>

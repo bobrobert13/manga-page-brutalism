@@ -1,0 +1,111 @@
+---
+/**
+ * AccountProfileForm — edición de nombre y nombre de usuario.
+ *
+ * Es un formulario SSR real: postea a `/cuenta` sin JavaScript. Los valores
+ * provienen del resultado del action cuando hubo un envío, y del perfil (con
+ * sugerencias derivadas del correo) cuando la página se carga por primera vez.
+ *
+ * El apellido no se pide. La foto se cambia en `AvatarUploader`, no acá.
+ */
+import { actions } from 'astro:actions';
+import { ACCOUNT_CONFIG } from '@/config/index.config';
+import type {
+  AccountField,
+  AccountFieldErrors,
+  AccountValues,
+} from '@/composables/services/account/account.types';
+
+interface Props {
+  values: AccountValues;
+  errors?: AccountFieldErrors;
+  notice?: { tone: 'ok' | 'warn'; message: string } | null;
+}
+
+const { values, errors = {}, notice = null } = Astro.props;
+
+const fields: readonly {
+  name: AccountField;
+  label: string;
+  hint?: string;
+  autocomplete: string;
+}[] = [
+  { name: 'firstName', label: 'Nombre', autocomplete: 'given-name' },
+  {
+    name: 'username',
+    label: 'Nombre de usuario',
+    hint: `${ACCOUNT_CONFIG.limits.username.min}–${ACCOUNT_CONFIG.limits.username.max} caracteres · letras, números, guion y guion bajo`,
+    autocomplete: 'username',
+  },
+];
+
+const inputClass =
+  'brutal-border mt-1.5 w-full bg-paper px-3 py-2.5 font-body text-sm outline-none transition-colors focus:bg-ink focus:text-paper';
+---
+
+<form method="POST" action={actions.saveAccountProfile} class="brutal-border bg-paper p-4 md:p-5">
+  <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">Datos editables</p>
+
+  <div class="mt-3 grid gap-4">
+    {fields.map((field) => {
+      const error = errors[field.name];
+      const errorId = `${field.name}-error`;
+      const hintId = `${field.name}-hint`;
+
+      return (
+        <div>
+          <label
+            for={field.name}
+            class="font-mono text-[10px] font-bold uppercase tracking-[0.22em]"
+          >
+            {field.label}
+          </label>
+          <input
+            id={field.name}
+            name={field.name}
+            type="text"
+            value={values[field.name]}
+            autocomplete={field.autocomplete}
+            class:list={[inputClass, error && 'border-red']}
+            aria-invalid={error ? 'true' : undefined}
+            aria-describedby={
+              [error ? errorId : null, field.hint ? hintId : null].filter(Boolean).join(' ') ||
+              undefined
+            }
+          />
+          {field.hint && (
+            <p id={hintId} class="mt-1 font-mono text-[9px] uppercase tracking-[0.14em] text-muted">
+              {field.hint}
+            </p>
+          )}
+          {error && (
+            <p
+              id={errorId}
+              class="mt-1 font-mono text-[9px] uppercase tracking-[0.14em] text-red-text"
+            >
+              {error}
+            </p>
+          )}
+        </div>
+      );
+    })}
+  </div>
+
+  <div class="mt-4 flex flex-wrap items-center gap-3">
+    <button type="submit" class="cta-primary font-display px-5 py-2.5 text-sm uppercase">
+      Guardar cambios
+    </button>
+  </div>
+
+  {notice && (
+    <p
+      role="status"
+      class:list={[
+        'mt-3 border-[3px] px-3 py-2 font-mono text-[10px] uppercase tracking-[0.14em]',
+        notice.tone === 'ok' ? 'border-ink bg-yellow text-brand-ink' : 'border-red text-red-text',
+      ]}
+    >
+      {notice.message}
+    </p>
+  )}
+</form>

@@ -1,0 +1,48 @@
+---
+/**
+ * LibraryErrorState — fallo del servicio sin romper la página: dice qué pasó,
+ * conserva la promesa sobre los datos y ofrece reintentar.
+ */
+interface Props {
+  title: string;
+  message: string;
+  code?: string;
+  retryHref?: string;
+}
+
+const { title, message, code, retryHref } = Astro.props;
+---
+
+<div class="px-6 py-16 md:px-12 md:py-24">
+  <div
+    class="brutal-border mx-auto max-w-xl bg-paper p-8"
+    style="box-shadow: 6px 6px 0 0 var(--color-red)"
+  >
+    <p class="font-mono text-[10px] uppercase tracking-[0.22em] text-red-text">
+      No pudimos cargar tu biblioteca
+    </p>
+    <h2 class="font-display mt-2 text-3xl tracking-tighter">{title}</h2>
+    <p class="mt-3 text-sm leading-relaxed">{message}</p>
+
+    {code && (
+      <code class="brutal-border mt-4 block break-all p-3 font-mono text-[11px] [background:var(--color-ink-alpha-04)]">
+        {code}
+      </code>
+    )}
+
+    <div class="mt-5 flex flex-wrap gap-3">
+      <a
+        href={retryHref ?? ''}
+        class="cta-primary font-display px-5 py-3 text-sm uppercase tracking-[0.02em]"
+      >
+        Reintentar
+      </a>
+      <a
+        href="/catalogo"
+        class="btn-invert font-mono px-5 py-3 text-[10px] uppercase tracking-[0.18em]"
+      >
+        Ir al catálogo
+      </a>
+    </div>
+  </div>
+</div>

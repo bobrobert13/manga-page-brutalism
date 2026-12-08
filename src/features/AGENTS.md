@@ -15,6 +15,7 @@ Feature folders — cada uno encapsula un dominio de la aplicación con sus comp
 | `viewer/`  | Lector de manga con auto-scroll, gestos, teclado | `MangaViewer.vue`, `ViewerStage.vue`, `ViewerControls.vue`, `ViewerHeader.vue`, `ViewerIndicator.vue`, `ViewerOnboarding.vue`, `ViewerFeedback.vue`, `ViewerAutoScrollPanel.vue` | `useViewerController`, `useViewerAutoScroll`, `useViewerGestures`, `useViewerKeyboard`, `useViewerState`, `useViewerPersistence`, `useViewerUrlSync`, `useViewerChromeAutoHide`, `useViewerChromeVisible` |
 | `detail/`  | Página de detalle de manga                       | `ChapterList.astro`, `ChapterRow.astro`, `CoverArt.astro`, `RelatedMangas.astro`                                                                                                 | —                                                                                                                                                                                                         |
 | `home/`    | Landing page                                     | `TrendingStrip.astro`, `TrendingCard.astro`, `StatsGrid.astro`, `StatsTile.astro`, `FinalCTA.astro`                                                                              | —                                                                                                                                                                                                         |
+| `account/` | Dashboard autenticado en `/cuenta`               | `ProfileBand`, `ContinueReadingCard`, `SavedTitleCard`, `AccountDetails`, `AccountProfileForm`, `AvatarUploader.vue`, `LibraryEmptyState`, `LibraryErrorState`                    | `useAvatarUpload`                                                                                                                                                                                         |
 | `auth/`    | Autenticación Clerk                              | `AuthCard.astro`, `AuthSidePanel.astro`                                                                                                                                          | —                                                                                                                                                                                                         |
 
 ### Viewer: subdirectorios adicionales
@@ -28,6 +29,12 @@ Feature folders — cada uno encapsula un dominio de la aplicación con sus comp
 | Directory   | Purpose             | Files                 |
 | ----------- | ------------------- | --------------------- |
 | `auth/lib/` | Configuración Clerk | `clerk-appearance.ts` |
+
+### Account: subdirectorios adicionales
+
+| Directory      | Purpose                                                         | Files                         |
+| -------------- | --------------------------------------------------------------- | ----------------------------- |
+| `account/lib/` | Lógica pura de presentación (stats, progreso, fechas relativas) | `library-display.ts` (+ test) |
 
 ## For AI Agents
 

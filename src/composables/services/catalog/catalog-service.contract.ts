@@ -1,10 +1,9 @@
 import type { Chapter, Genre, Manga } from '@/types/manga';
 import type { SitemapEntry } from '@/types/seo';
+import type { ServiceRequestOptions } from '@/composables/services/shared/service-request';
 import type { ServiceResult } from '@/composables/services/shared/service-result';
 
-export interface ServiceRequestOptions {
-  signal?: AbortSignal;
-}
+export type { ServiceRequestOptions };
 
 export interface CatalogService {
   getAll(options?: ServiceRequestOptions): Promise<ServiceResult<readonly Manga[]>>;

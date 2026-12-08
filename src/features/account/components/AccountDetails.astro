@@ -1,0 +1,62 @@
+---
+/**
+ * AccountDetails — datos de perfil y edición al pie del dashboard.
+ *
+ * Los campos editables (nombre y nombre de usuario) se guardan con la action
+ * `saveAccountProfile`; la foto se cambia desde la isla `AvatarUploader`, que
+ * postea a `updateAccountAvatar`. Nada de esto abre el modal de Clerk.
+ */
+import AccountProfileForm from '@features/account/components/AccountProfileForm.astro';
+import AvatarUploader from '@features/account/components/AvatarUploader.vue';
+import type { AccountProfile } from '@/composables/services/account/account.types';
+import type {
+  AccountFieldErrors,
+  AccountValues,
+} from '@/composables/services/account/account.types';
+import { formatMemberSince } from '@/features/account/lib/library-display';
+import { accountInitials } from '@/features/account/lib/account-initials';
+
+interface Props {
+  profile: AccountProfile;
+  /** Valores a pintar: los enviados si hubo error, si no los del perfil. */
+  values: AccountValues;
+  errors?: AccountFieldErrors;
+  notice?: { tone: 'ok' | 'warn'; message: string } | null;
+}
+
+const { profile, values, errors, notice = null } = Astro.props;
+const memberSince = formatMemberSince(profile.createdAt);
+const initials = accountInitials(profile);
+---
+
+<section
+  class="border-t-[3px] border-ink bg-paper px-6 py-10 md:px-12 md:py-12"
+  aria-labelledby="account-details-heading"
+>
+  <h2 id="account-details-heading" class="font-display text-2xl tracking-tighter md:text-3xl">
+    Tu cuenta
+  </h2>
+
+  <div class="mt-5 grid gap-4 md:grid-cols-3">
+    <dl class="brutal-border grid content-start gap-4 p-4 md:col-span-1">
+      <div>
+        <dt class="font-mono text-[10px] uppercase tracking-[0.18em] text-muted">Email</dt>
+        <dd class="mt-1 break-all text-sm font-medium">{profile.primaryEmail ?? '—'}</dd>
+      </div>
+      <div>
+        <dt class="font-mono text-[10px] uppercase tracking-[0.18em] text-muted">Miembro desde</dt>
+        <dd class="mt-1 text-sm font-medium">{memberSince}</dd>
+      </div>
+    </dl>
+
+    <div class="grid content-start gap-4 md:col-span-2">
+      <AvatarUploader
+        client:load
+        imageUrl={profile.hasImage ? profile.imageUrl : null}
+        initials={initials}
+      />
+
+      <AccountProfileForm values={values} errors={errors} notice={notice} />
+    </div>
+  </div>
+</section>

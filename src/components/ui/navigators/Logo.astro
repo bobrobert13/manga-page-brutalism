@@ -24,7 +24,7 @@ const { href = '/', compact = false, class: className = '' } = Astro.props;
   {!compact && (
     <span class="flex flex-col leading-none">
       <span class="font-display text-xl tracking-tighter text-ink">{SITE.name}</span>
-      <span class="font-mono text-[10px] uppercase tracking-[0.22em] text-muted mt-1">
+      <span class="font-mono mt-1 whitespace-nowrap text-[10px] uppercase tracking-[0.22em] text-muted">
         {SITE.volume}
       </span>
     </span>

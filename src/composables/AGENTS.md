@@ -44,6 +44,19 @@ Comportamientos Vue reutilizables y capa de servicios funcionales. Dividido en d
 | `useAccountService.ts` | Acceso server-only a Clerk (`Astro.locals.auth()`) |
 | `account.types.ts`     | Tipos de perfil de usuario                         |
 
+### `services/library/` — Biblioteca personal
+
+| File                          | Description                                                             |
+| ----------------------------- | ----------------------------------------------------------------------- |
+| `library-service.contract.ts` | Interfaz `LibraryService` — resumen por sesión, sin identidad en la URL |
+| `library.endpoints.ts`        | Contrato documentado de `GET /library`                                  |
+| `library.mapper.ts`           | Validación de payloads externos (`isLibrarySummary`)                    |
+| `library.queries.ts`          | Orden por último acceso y recorte de "continuar leyendo"                |
+| `library.fixture.ts`          | Semilla determinista de ejemplo (marcada con `source: 'fixture'`)       |
+| `useLibraryFixtureService.ts` | Adapter de ejemplo; enriquece cada lectura con un capítulo real         |
+| `useLibraryService.ts`        | Adapter HTTP con token de Clerk por operación                           |
+| `index.ts`                    | `useConfiguredLibraryService` según `PUBLIC_LIBRARY_SOURCE`             |
+
 ### `services/marketing/` — Contenido Estático
 
 | File                     | Description                          |
