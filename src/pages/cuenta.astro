@@ -1,149 +1,195 @@
 ---
-export const prerender = false;
 /**
- * /cuenta — Protected dashboard for authenticated users.
+ * /cuenta — dashboard de la biblioteca personal.
  *
- * Demonstrates:
- *  - Auth-gating via Astro.locals.auth() (Clerk middleware)
- *  - Reading user data via Clerk's server SDK on the SSR layer
- *  - Rendering the <UserButton /> popover (sign out, manage profile)
+ * Server-rendered: perfil desde Clerk y estantes desde `LibraryService`. Hoy el
+ * adapter es un fixture determinista; cuando exista `GET /library` solo cambia
+ * `PUBLIC_LIBRARY_SOURCE`. La página no expone `userId` ni payloads de Clerk.
  *
- * Unauthenticated users get bounced to /login with a `redirect_url` so they
- * land back here after signing in.
+ * La protección real vive en `src/middleware.ts`; el chequeo de acá es la
+ * defensa en profundidad del patrón Astro.
  */
-import BaseLayout from '@layouts/BaseLayout.astro';
+export const prerender = false;
+
+import BaseLayout from '@/layouts/BaseLayout.astro';
 import Marquee from '@ui/effects/Marquee.astro';
 import SiteHeader from '@ui/navigators/SiteHeader.astro';
 import SiteFooter from '@ui/navigators/SiteFooter.astro';
 import StatsGrid from '@features/home/components/StatsGrid.astro';
-import { UserButton } from '@clerk/astro/components';
-import { clerkAppearance } from '@/features/auth/lib/clerk-appearance';
-import { HTTP_CONFIG, ROUTES, SITE } from '@/config/index.config';
+import ProfileBand from '@features/account/components/ProfileBand.astro';
+import ContinueReadingRow from '@features/account/components/ContinueReadingRow.astro';
+import SavedTitleCard from '@features/account/components/SavedTitleCard.astro';
+import AccountDetails from '@features/account/components/AccountDetails.astro';
+import LibraryEmptyState from '@features/account/components/LibraryEmptyState.astro';
+import LibraryErrorState from '@features/account/components/LibraryErrorState.astro';
+import { HTTP_CONFIG, LIBRARY_CONFIG, ROUTES, SITE } from '@/config/index.config';
 import { useAccountService } from '@/composables/services/account/useAccountService';
+import { useConfiguredLibraryService } from '@/composables/services/library';
+import { sortByRecency, takeContinuation } from '@/composables/services/library/library.queries';
+import { buildLibraryStats } from '@/features/account/lib/library-display';
 
-// Server-side gate: redirect signed-out users to /login with a redirect_url
-// query param so they bounce back after auth.
 const auth = Astro.locals.auth();
 if (!auth.userId) {
-  const signInUrl = ROUTES.withRedirect(ROUTES.login, Astro.url.pathname);
-  Astro.response.headers.set('Location', signInUrl);
-  return new Response(null, { status: 302, headers: Astro.response.headers });
+  return Astro.redirect(ROUTES.withRedirect(ROUTES.login, Astro.url.pathname), 302);
 }
 
-const profileResult = await useAccountService(Astro).getProfile(auth.userId);
-if (!profileResult.ok) {
-  return new Response(null, { status: profileResult.error.status ?? 503 });
-}
-const user = profileResult.data;
+// Los datos son personales: nunca deben quedar en una caché compartida.
 Astro.response.headers.set('Cache-Control', HTTP_CONFIG.cacheControl.private);
 
-const STATS = [
-  { label: 'Títulos leídos', value: '—', tone: 'paper' as const },
-  { label: 'Capítulos guardados', value: '—', tone: 'yellow' as const },
-  { label: 'Listas activas', value: '—', tone: 'paper' as const },
-  { label: 'Plan', value: 'Free · Reader', tone: 'ink' as const },
-];
+const [profileResult, libraryResult] = await Promise.all([
+  useAccountService(Astro).getProfile(auth.userId),
+  useConfiguredLibraryService({
+    userId: auth.userId,
+    getToken: () => auth.getToken(),
+  }).getSummary(),
+]);
+
+const profile = profileResult.ok ? profileResult.data : null;
+const summary = libraryResult.ok ? libraryResult.data : null;
+
+if (!profileResult.ok) {
+  Astro.response.status = profileResult.error.status ?? 503;
+} else if (!libraryResult.ok) {
+  Astro.response.status = libraryResult.error.status ?? 503;
+}
+
+const reading = summary ? takeContinuation(summary.reading, LIBRARY_CONFIG.continuationLimit) : [];
+const saved = summary ? sortByRecency(summary.saved) : [];
+const stats = summary && profile ? buildLibraryStats(summary, profile) : null;
+const isLibraryEmpty = summary !== null && reading.length === 0 && saved.length === 0;
+const isFixture = summary?.source === 'fixture';
 ---
 
-<BaseLayout title="Mi cuenta" description={`Panel de lector en ${SITE.name}.`}>
+<BaseLayout
+  title="Mi biblioteca"
+  description={`Tu biblioteca personal en ${SITE.name}: lo que estás leyendo y lo que guardaste.`}
+  noindex
+>
   <Marquee />
-  <SiteHeader active="home" />
+  <SiteHeader active="cuenta" />
 
-  <main id="main" class="px-6 md:px-12 py-10 md:py-16 grid-bg border-b-[3px] border-ink">
-    <div class="rise d1">
-      <p class="font-mono text-[11px] uppercase tracking-[0.22em] opacity-70">
-        /cuenta · reader dashboard
-      </p>
-      <div class="flex flex-wrap items-end justify-between gap-4 mt-2">
-        <h1 class="font-display text-[clamp(2.4rem,6vw,5rem)] tracking-tighter leading-[0.85]">
-          <span class="block">Hola,</span>
-          <span class="block">
-            <span class="bg-ink text-paper px-3 inline-block -rotate-1">
-              {user?.firstName ?? 'lector/a'}
-            </span>
-          </span>
-        </h1>
-        <UserButton appearance={clerkAppearance} signInUrl={ROUTES.login} />
-      </div>
-    </div>
+  <main id="main">
+    {profile && (
+      <ProfileBand
+        profile={profile}
+        continueHref={reading.length > 0 ? '#continuar' : ROUTES.catalog}
+      />
+    )}
 
-    <div class="grid grid-cols-12 gap-6 md:gap-10 mt-10 md:mt-14">
-      <section class="col-span-12 md:col-span-7" aria-labelledby="profile-heading">
-        <h2 id="profile-heading" class="font-display text-xl md:text-2xl tracking-tighter">
-          Tu perfil
-        </h2>
-        <div class="w-12 h-[3px] bg-red mt-2 mb-4" aria-hidden="true"></div>
+    {stats && <StatsGrid stats={stats} seamless />}
 
-        <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4 font-mono text-sm">
-          <div class="brutal-border p-4">
-            <dt class="text-[10px] uppercase tracking-[0.18em] opacity-60 mb-1">ID</dt>
-            <dd class="break-all">{auth.userId}</dd>
+    {!profile ? (
+      <LibraryErrorState
+        title="No pudimos cargar tu perfil"
+        message="La sesión está activa, pero el perfil no respondió. Tu biblioteca sigue intacta: probá de nuevo en unos segundos."
+        retryHref={ROUTES.account}
+      />
+    ) : !summary ? (
+      <LibraryErrorState
+        title="La biblioteca no respondió"
+        message="Tu perfil está bien, pero el servicio de biblioteca no devolvió datos. No se perdió nada: reintentá la consulta."
+        code="GET /library"
+        retryHref={ROUTES.account}
+      />
+    ) : isLibraryEmpty ? (
+      <LibraryEmptyState
+        title="Todavía no hay nada acá"
+        message="Cuando abras un capítulo va a aparecer en Continuar leyendo, y lo que guardes desde una ficha se suma a Guardados."
+      />
+    ) : (
+      <>
+        <section
+          id="continuar"
+          class="grid-bg border-b-[3px] border-ink bg-paper px-6 py-10 md:px-12 md:py-14"
+          aria-labelledby="continue-heading"
+        >
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 id="continue-heading" class="font-display text-2xl tracking-tighter md:text-3xl">
+                Continuar leyendo
+              </h2>
+              <div class="mt-1 flex items-center gap-3">
+                <span class="h-[3px] w-10 bg-red" aria-hidden="true"></span>
+                <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
+                  {reading.length} {reading.length === 1 ? 'abierto' : 'abiertos'} · por último
+                  acceso
+                </span>
+              </div>
+            </div>
+
+            {isFixture && (
+              <p
+                class="border-[3px] border-ink px-2 py-1 font-mono text-[9px] uppercase tracking-[0.14em] text-muted"
+                data-demo="library"
+              >
+                Datos de ejemplo
+              </p>
+            )}
           </div>
-          <div class="brutal-border p-4">
-            <dt class="text-[10px] uppercase tracking-[0.18em] opacity-60 mb-1">Email</dt>
-            <dd>{user.primaryEmail ?? '—'}</dd>
-          </div>
-          <div class="brutal-border p-4">
-            <dt class="text-[10px] uppercase tracking-[0.18em] opacity-60 mb-1">Nombre</dt>
-            <dd>{[user?.firstName, user?.lastName].filter(Boolean).join(' ') || '—'}</dd>
-          </div>
-          <div class="brutal-border p-4">
-            <dt class="text-[10px] uppercase tracking-[0.18em] opacity-60 mb-1">Miembro desde</dt>
-            <dd>
-              {user?.createdAt
-                ? new Date(user.createdAt).toLocaleDateString(SITE.locale, {
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric',
-                  })
-                : '—'}
-            </dd>
-          </div>
-        </dl>
 
-        <div class="mt-6">
-          <a
-            href={ROUTES.readingList}
-            class="cta-primary px-6 py-3 font-display text-base inline-flex items-center gap-2"
-          >
-            Mi lista de lectura <span aria-hidden="true">→</span>
-          </a>
-        </div>
-      </section>
+          {reading.length > 0 ? (
+            <ul class="mt-7 flex flex-col gap-3">
+              {reading.map((entry) => (
+                <ContinueReadingRow entry={entry} />
+              ))}
+            </ul>
+          ) : (
+            <div class="mt-6">
+              <LibraryEmptyState
+                compact
+                title="Sin lecturas en curso"
+                message="Abrí cualquier capítulo y va a quedar acá para retomarlo donde lo dejaste."
+              />
+            </div>
+          )}
+        </section>
 
-      <section class="col-span-12 md:col-span-5" aria-labelledby="account-actions">
-        <h2 id="account-actions" class="font-display text-xl md:text-2xl tracking-tighter">
-          Acciones rápidas
-        </h2>
-        <div class="w-12 h-[3px] bg-yellow mt-2 mb-4" aria-hidden="true"></div>
-        <ul class="flex flex-col gap-2 font-mono text-xs uppercase tracking-[0.15em]">
-          <li>
-            <a
-              href={ROUTES.readingList}
-              class="chip px-4 py-3 inline-flex items-center justify-between w-full"
-            >
-              <span>Mi lista de lectura</span>
-              <span aria-hidden="true">→</span>
-            </a>
-          </li>
-          <li>
+        <section
+          id="guardados"
+          class="border-b-[3px] border-ink bg-paper px-6 py-10 md:px-12 md:py-14"
+          aria-labelledby="saved-heading"
+        >
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 id="saved-heading" class="font-display text-2xl tracking-tighter md:text-3xl">
+                Guardados
+              </h2>
+              <div class="mt-1 flex items-center gap-3">
+                <span class="h-[3px] w-10 bg-yellow" aria-hidden="true"></span>
+                <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
+                  {saved.length} {saved.length === 1 ? 'título' : 'títulos'} · para después
+                </span>
+              </div>
+            </div>
+
             <a
               href={ROUTES.catalog}
-              class="chip px-4 py-3 inline-flex items-center justify-between w-full"
+              class="btn-invert font-mono px-4 py-2 text-[10px] uppercase tracking-[0.18em]"
             >
-              <span>Seguir explorando</span>
-              <span aria-hidden="true">→</span>
+              Explorar catálogo <span aria-hidden="true">→</span>
             </a>
-          </li>
-        </ul>
-      </section>
-    </div>
+          </div>
 
-    <div class="mt-12 md:mt-16 rise d3">
-      <h2 class="font-display text-xl md:text-2xl tracking-tighter">Tu actividad</h2>
-      <div class="w-12 h-[3px] bg-red mt-2 mb-4" aria-hidden="true"></div>
-      <StatsGrid stats={STATS} />
-    </div>
+          {saved.length > 0 ? (
+            <ul class="mt-7 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4">
+              {saved.map((entry) => (
+                <SavedTitleCard entry={entry} />
+              ))}
+            </ul>
+          ) : (
+            <div class="mt-6">
+              <LibraryEmptyState
+                compact
+                title="Sin títulos guardados"
+                message="Guardá una obra desde su ficha y la vas a encontrar acá."
+              />
+            </div>
+          )}
+        </section>
+      </>
+    )}
+
+    {profile && <AccountDetails profile={profile} />}
   </main>
 
   <SiteFooter />

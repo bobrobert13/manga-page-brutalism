@@ -35,7 +35,12 @@ function summary(overrides: Partial<LibrarySummary> = {}): LibrarySummary {
   return {
     reading: [entry()],
     saved: [
-      entry({ manga: manga('watchmen'), shelf: LIBRARY_SHELF.saved, lastChapter: undefined, progress: undefined }),
+      entry({
+        manga: manga('watchmen'),
+        shelf: LIBRARY_SHELF.saved,
+        lastChapter: undefined,
+        progress: undefined,
+      }),
     ],
     source: 'fixture',
     ...overrides,
@@ -71,11 +76,7 @@ describe('library display', () => {
   });
 
   it('builds four honest metrics from the summary and the profile', () => {
-    const stats = buildLibraryStats(
-      summary(),
-      { createdAt: Date.UTC(2025, 2, 14) },
-      NOW
-    );
+    const stats = buildLibraryStats(summary(), { createdAt: Date.UTC(2025, 2, 14) }, NOW);
 
     expect(stats.map((stat) => stat.label)).toEqual([
       'En curso',

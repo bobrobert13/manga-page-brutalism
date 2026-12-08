@@ -1,0 +1,59 @@
+---
+/**
+ * LibraryEmptyState — estado vacío que enseña la interfaz en vez de decir
+ * "no hay nada": explica qué va a aparecer y ofrece la acción siguiente.
+ */
+import { ROUTES } from '@/config/index.config';
+
+interface Props {
+  title: string;
+  message: string;
+  ctaLabel?: string;
+  href?: string;
+  /** Compacto para un estante sin títulos; amplio para la biblioteca entera. */
+  compact?: boolean;
+}
+
+const {
+  title,
+  message,
+  ctaLabel = 'Explorar catálogo',
+  href = ROUTES.catalog,
+  compact = false,
+} = Astro.props;
+---
+
+{compact ? (
+  <div class="brutal-border bg-paper p-5 md:p-6">
+    <h3 class="font-display text-lg tracking-tighter md:text-xl">{title}</h3>
+    <p class="mt-2 max-w-prose text-sm leading-relaxed text-muted">{message}</p>
+    <a
+      href={href}
+      class="btn-invert font-mono mt-4 inline-flex items-center gap-2 px-4 py-2 text-[10px] uppercase tracking-[0.18em]"
+    >
+      {ctaLabel} <span aria-hidden="true">→</span>
+    </a>
+  </div>
+) : (
+  <div class="grid-bg px-6 py-16 md:px-12 md:py-24">
+    <div class="brutal-border brutal-shadow mx-auto max-w-xl bg-paper p-8">
+      <p class="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">Biblioteca vacía</p>
+      <h2 class="font-display mt-2 text-3xl tracking-tighter md:text-4xl">{title}</h2>
+      <p class="mx-auto mt-3 max-w-sm text-sm leading-relaxed">{message}</p>
+      <div class="mt-6 flex flex-wrap justify-center gap-3">
+        <a
+          href={href}
+          class="cta-primary font-display inline-flex items-center gap-2 px-6 py-3 text-base"
+        >
+          {ctaLabel} <span aria-hidden="true">→</span>
+        </a>
+        <a
+          href={ROUTES.home}
+          class="btn-invert font-mono px-5 py-3 text-[10px] uppercase tracking-[0.18em]"
+        >
+          Ver novedades
+        </a>
+      </div>
+    </div>
+  </div>
+)}
