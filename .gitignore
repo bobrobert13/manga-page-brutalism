@@ -52,5 +52,8 @@ docs/prototype/
 # local preview log
 .preview.log
 
+# local Centrifugo/Redis data when bind-mounted instead of a named volume
+centrifugo/data/
+
 # design review artifacts (local-only)
 .impeccable/

@@ -1,0 +1,31 @@
+{
+  "health": {
+    "enabled": true
+  },
+  "engine": {
+    "type": "redis",
+    "redis": {
+      "address": "redis://redis:6379"
+    }
+  },
+  "channel": {
+    "namespaces": [
+      {
+        "name": "manga",
+        "presence": true,
+        "join_leave": true,
+        "force_push_join_leave": true,
+        "history_size": 200,
+        "history_ttl": "72h",
+        "force_recovery": true,
+        "force_recovery_mode": "stream",
+        "publication_data_format": "json_object",
+        "channel_regex": "^[a-z0-9-]+$",
+        "allow_subscribe_for_client": true,
+        "allow_publish_for_subscriber": true,
+        "allow_history_for_subscriber": true,
+        "allow_presence_for_subscriber": true
+      }
+    ]
+  }
+}

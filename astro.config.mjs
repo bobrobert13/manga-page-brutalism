@@ -58,6 +58,18 @@ export default defineConfig({
         values: [HTTP_CONFIG.catalogSource.fixture, HTTP_CONFIG.catalogSource.api],
         default: HTTP_CONFIG.catalogSource.fixture,
       }),
+      // Empty/absent turns the chat island off: the site works without Centrifugo.
+      PUBLIC_CENTRIFUGO_URL: envField.string({
+        context: 'client',
+        access: 'public',
+        optional: true,
+      }),
+      // Server-only. Signs connection JWTs; must match Centrifugo's hmac key.
+      CENTRIFUGO_TOKEN_SECRET: envField.string({
+        context: 'server',
+        access: 'secret',
+        optional: true,
+      }),
     },
   },
   vite: {

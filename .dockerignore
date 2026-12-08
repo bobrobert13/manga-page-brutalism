@@ -1,0 +1,37 @@
+# Contexto de build del sitio. Sin esto, el Dockerfile copiaría node_modules,
+# dist, secretos locales y artefactos de tests a la imagen.
+node_modules
+dist
+coverage
+.astro
+.git
+.gitignore
+.vscode
+.idea
+
+# Secretos: las claves de Clerk se pasan como env de runtime, nunca al build.
+.env
+.env.*
+!.env.example
+.clerk
+
+# Tooling local de agentes / diseño
+.agents
+.commandcode
+.codegraph
+.impeccable
+.atl
+.audit-tmp
+docs/prototype
+
+# Infra: no forma parte de la imagen del sitio
+docker-compose*.yml
+Dockerfile
+.dockerignore
+centrifugo
+
+# Ruido
+*.log
+.preview.log
+.DS_Store
+*.swp

@@ -1,0 +1,97 @@
+# =============================================================================
+# INK/PXL — stack completo para un solo host (VPS con Dokploy o docker compose).
+#
+# Redes:
+#   edge     → publica puertos al host (proxy/Traefik entra por acá)
+#   internal → aislada, `internal: true`: sin salida a Internet ni puertos
+#
+# Quién habla con quién:
+#   navegador → web (SSR) y navegador → centrifugo (WSS)   [por edge]
+#   centrifugo → redis (historial y presencia)             [por internal]
+#
+# Redis vive solo en `internal`: no es alcanzable desde fuera del stack, y sin
+# puertos publicados no queda expuesto aunque el host esté abierto.
+# =============================================================================
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # Pública y compilada dentro del bundle: el navegador la necesita.
+        PUBLIC_CENTRIFUGO_URL: ${PUBLIC_CENTRIFUGO_URL:-}
+        PUBLIC_CATALOG_SOURCE: ${PUBLIC_CATALOG_SOURCE:-fixture}
+        PUBLIC_API_BASE_URL: ${PUBLIC_API_BASE_URL:-/api}
+        PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-}
+    restart: unless-stopped
+    depends_on:
+      centrifugo:
+        condition: service_started
+    environment:
+      # Clerk y el secreto HMAC son de servidor: entran en runtime, no en build.
+      PUBLIC_CLERK_PUBLISHABLE_KEY: ${PUBLIC_CLERK_PUBLISHABLE_KEY:?set PUBLIC_CLERK_PUBLISHABLE_KEY in .env}
+      CLERK_SECRET_KEY: ${CLERK_SECRET_KEY:?set CLERK_SECRET_KEY in .env}
+      CENTRIFUGO_TOKEN_SECRET: ${CENTRIFUGO_TOKEN_SECRET:?set CENTRIFUGO_TOKEN_SECRET in .env}
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-}
+    ports:
+      - '${WEB_PORT:-4321}:4321'
+    networks:
+      - edge
+
+  centrifugo:
+    image: centrifugo/centrifugo:v6
+    command: centrifugo --config=/centrifugo/config.json
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      # Centrifugo lee toda variable `CENTRIFUGO_*` como override de config, así
+      # que los secretos usan sus nombres nativos y no ${...} dentro del JSON.
+      CENTRIFUGO_CLIENT_TOKEN_HMAC_SECRET_KEY: ${CENTRIFUGO_TOKEN_SECRET:?set CENTRIFUGO_TOKEN_SECRET in .env}
+      CENTRIFUGO_HTTP_API_KEY: ${CENTRIFUGO_API_KEY:?set CENTRIFUGO_API_KEY in .env}
+      # Origen = dominio del SITIO que abre la página, NO el subdominio del
+      # WebSocket. Lista separada por espacios. Poner el subdominio da 403.
+      CENTRIFUGO_CLIENT_ALLOWED_ORIGINS: ${CENTRIFUGO_ALLOWED_ORIGINS:-http://localhost:4321}
+    ports:
+      # El navegador conecta directo al WebSocket. En Dokploy detrás de Traefik
+      # esto se reemplaza por un dominio; el puerto queda para local/desarrollo.
+      - '${CENTRIFUGO_PORT:-8000}:8000'
+    volumes:
+      - ./centrifugo/config.json:/centrifugo/config.json:ro
+    networks:
+      - edge
+      - internal
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # `noeviction` es obligatorio: con una política LRU Redis puede desalojar
+    # los streams de historial y romper el backlog de 72h del chat.
+    command: >-
+      redis-server
+      --appendonly yes
+      --maxmemory-policy noeviction
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    volumes:
+      - redis-data:/data
+    # Sin puertos publicados y solo en la red interna.
+    networks:
+      - internal
+
+volumes:
+  redis-data:
+
+networks:
+  # Pública dentro del host: por acá entra el proxy y se publican puertos.
+  edge:
+    driver: bridge
+  # Aislada: sin ruta a Internet ni exposición de puertos.
+  internal:
+    driver: bridge
+    internal: true
