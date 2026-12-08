@@ -58,6 +58,12 @@ export default defineConfig({
         values: [HTTP_CONFIG.catalogSource.fixture, HTTP_CONFIG.catalogSource.api],
         default: HTTP_CONFIG.catalogSource.fixture,
       }),
+      PUBLIC_LIBRARY_SOURCE: envField.enum({
+        context: 'client',
+        access: 'public',
+        values: [HTTP_CONFIG.catalogSource.fixture, HTTP_CONFIG.catalogSource.api],
+        default: HTTP_CONFIG.catalogSource.fixture,
+      }),
     },
   },
   vite: {
