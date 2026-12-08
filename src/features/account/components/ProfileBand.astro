@@ -4,7 +4,8 @@
  *
  * El avatar viene de Clerk (incluida la foto de un login con Google); si no hay
  * imagen, cae a iniciales. El saludo usa el nombre y, si falta, la sugerencia
- * derivada del correo. No expone el `userId` ni ningún identificador interno.
+ * derivada del correo. No expone el `userId`, el correo ni ningún identificador
+ * interno: solo el nombre y la antigüedad.
  */
 import { ROUTES } from '@/config/index.config';
 import type { AccountProfile } from '@/composables/services/account/account.types';
@@ -18,14 +19,13 @@ interface Props {
 }
 
 const { profile, continueHref = '#continuar' } = Astro.props;
-const fullName = [profile.firstName, profile.lastName].filter(Boolean).join(' ');
 const greeting = accountDisplayName(profile);
 const initials = accountInitials(profile);
 const memberSince = formatMemberSince(profile.createdAt);
 ---
 
-<section class="border-b-[3px] border-ink bg-ink px-6 py-10 text-paper md:px-12 md:py-12">
-  <div class="flex flex-wrap items-center justify-between gap-6">
+<section class="border-b-[3px] border-ink bg-ink px-6 py-8 text-paper md:px-12 md:py-12">
+  <div class="flex flex-col gap-6 md:flex-row md:items-center md:justify-between md:gap-8">
     <div class="flex min-w-0 items-center gap-4 md:gap-6">
       <div class="grid h-16 w-16 shrink-0 place-items-center overflow-hidden border-[3px] border-current bg-red md:h-20 md:w-20">
         {profile.hasImage ? (
@@ -44,28 +44,26 @@ const memberSince = formatMemberSince(profile.createdAt);
       </div>
 
       <div class="min-w-0">
-        <p class="font-mono text-[10px] uppercase tracking-[0.22em] opacity-70">Sesión iniciada</p>
-        <h1 class="font-display mt-1 text-[clamp(2rem,5vw,3.6rem)] tracking-tighter">
+        <h1 class="font-display text-[clamp(1.75rem,6vw,3.6rem)] tracking-tighter break-words">
           Hola, {greeting}
         </h1>
-        <p class="font-mono mt-2 break-words text-[11px] uppercase tracking-[0.16em] opacity-70">
-          {profile.primaryEmail ?? (fullName || 'Cuenta de lector/a')} · lector/a desde{' '}
-          {memberSince}
+        <p class="font-mono mt-2 text-[10px] uppercase tracking-[0.16em] opacity-70 md:text-[11px]">
+          Lector/a desde {memberSince}
         </p>
       </div>
     </div>
 
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-stretch md:shrink-0 md:flex-wrap">
       <a
         href={continueHref}
-        class="inline-flex items-center gap-2 border-[3px] border-ink bg-red px-4 py-3 font-mono text-[11px] uppercase tracking-[0.16em] text-brand-ink transition-transform hover:translate-x-[2px] hover:translate-y-[2px] focus-visible:outline-3"
+        class="inline-flex items-center justify-center gap-2 border-[3px] border-ink bg-red px-4 py-3 font-mono text-[11px] uppercase tracking-[0.16em] text-brand-ink transition-transform hover:translate-x-[2px] hover:translate-y-[2px] focus-visible:outline-3"
         style="box-shadow: 4px 4px 0 0 var(--color-paper)"
       >
         Seguir leyendo <span aria-hidden="true">→</span>
       </a>
       <a
         href={ROUTES.catalog}
-        class="border-[3px] border-current px-4 py-3 font-mono text-[11px] uppercase tracking-[0.16em] transition-opacity hover:opacity-70"
+        class="inline-flex items-center justify-center border-[3px] border-current px-4 py-3 font-mono text-[11px] uppercase tracking-[0.16em] transition-opacity hover:opacity-70"
       >
         Explorar catálogo
       </a>
