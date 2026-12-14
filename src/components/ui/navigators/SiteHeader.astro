@@ -6,6 +6,7 @@
  */
 import Logo from './Logo.astro';
 import ThemeToggle from './ThemeToggle.astro';
+import NotificationsBell from '@features/comments/components/NotificationsBell.vue';
 import { NAV, ROUTES } from '@/config/index.config';
 import { UserButton } from '@clerk/astro/components';
 import { clerkAppearance } from '@/features/auth/lib/clerk-appearance';
@@ -66,6 +67,8 @@ const headerClass = sticky
         <span>Buscar</span>
         <span aria-hidden="true">⌕</span>
       </a>
+
+      {userId && <NotificationsBell client:load userId={userId} />}
 
       <ThemeToggle />
 

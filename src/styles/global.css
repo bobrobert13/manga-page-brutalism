@@ -169,6 +169,12 @@
     outline-offset: 2px;
   }
 
+  textarea,
+  input,
+  select {
+    caret-color: var(--color-red);
+  }
+
   /* Native form controls + browser UI follow the active theme. */
   :root {
     color-scheme: light;
@@ -359,6 +365,28 @@
   .btn-invert:hover {
     background-color: var(--color-ink);
     color: var(--color-paper);
+  }
+
+  /* Comentario enfocado desde un permalink `?comment=id`. */
+  .comment-highlight {
+    outline: 4px solid var(--color-red);
+    outline-offset: 3px;
+  }
+
+  /* Scrollbar del panel de avisos y del picker, alineado a la paleta. */
+  .comments-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-ink) var(--color-paper);
+  }
+  .comments-scrollbar::-webkit-scrollbar {
+    width: 10px;
+  }
+  .comments-scrollbar::-webkit-scrollbar-track {
+    background: var(--color-paper);
+  }
+  .comments-scrollbar::-webkit-scrollbar-thumb {
+    background: var(--color-ink);
+    border: 2px solid var(--color-paper);
   }
 }
 

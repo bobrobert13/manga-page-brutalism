@@ -25,6 +25,16 @@
         "allow_publish_for_subscriber": true,
         "allow_history_for_subscriber": true,
         "allow_presence_for_subscriber": true
+      },
+      {
+        "name": "notifications",
+        "presence": false,
+        "join_leave": false,
+        "allow_subscribe_for_client": false,
+        "allow_publish_for_client": false,
+        "allow_history_for_client": false,
+        "allow_presence_for_client": false,
+        "channel_regex": "^[a-zA-Z0-9_-]+$"
       }
     ]
   }

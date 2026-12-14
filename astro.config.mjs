@@ -78,6 +78,22 @@ export default defineConfig({
         access: 'secret',
         optional: true,
       }),
+      // Server-only comments: SQLite file and Centrifugo HTTP API publishing.
+      COMMENTS_DB_PATH: envField.string({
+        context: 'server',
+        access: 'secret',
+        optional: true,
+      }),
+      CENTRIFUGO_API_URL: envField.string({
+        context: 'server',
+        access: 'secret',
+        optional: true,
+      }),
+      CENTRIFUGO_API_KEY: envField.string({
+        context: 'server',
+        access: 'secret',
+        optional: true,
+      }),
     },
   },
   vite: {
