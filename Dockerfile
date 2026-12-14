@@ -54,6 +54,9 @@ COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY package.json ./
 
+# Volumen de SQLite: el usuario sin privilegios debe poder crear la base.
+RUN mkdir -p /app/data && chown node:node /app/data
+
 # La imagen oficial `node` ya trae un usuario `node` sin privilegios.
 USER node
 

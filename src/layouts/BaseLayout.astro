@@ -13,6 +13,7 @@ export interface BaseLayoutProps {
   title: string;
   description?: string;
   ogImage?: string;
+  ogImageType?: string;
   noindex?: boolean;
   /** Structured data for the page. Defaults to WebSite + Organization. */
   jsonLd?: JsonLdGraph;
@@ -22,6 +23,7 @@ const {
   title,
   description = SITE.description,
   ogImage = '/og-default.png',
+  ogImageType,
   noindex: pageNoindex = false,
   jsonLd,
 } = Astro.props;
@@ -108,7 +110,7 @@ const ogLocale = SITE.locale === 'es-419' ? 'es_LA' : String(SITE.locale).replac
     {siteOrigin && (
       <meta
         property="og:image:type"
-        content={ogImageUrl.endsWith('.png') ? 'image/png' : 'image/svg+xml'}
+        content={ogImageType ?? (ogImageUrl.endsWith('.png') ? 'image/png' : 'image/svg+xml')}
       />
     )}
     <meta property="og:image:alt" content={`${SITE.name} — ${SITE.tagline}`} />
