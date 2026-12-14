@@ -73,4 +73,15 @@ describe('toServiceError', () => {
       retryable: false,
     });
   });
+
+  it('uses the server domain message when the API provides one', () => {
+    const error = axiosError({ status: 429 });
+    if (error.response)
+      error.response.data = { error: 'rate_limited', message: 'Esperá un minuto.' };
+    expect(toServiceError(error)).toMatchObject({
+      code: 'unknown',
+      status: 429,
+      message: 'Esperá un minuto.',
+    });
+  });
 });
