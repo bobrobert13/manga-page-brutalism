@@ -14,8 +14,11 @@ import ChapterList from '@features/detail/components/ChapterList.astro';
 import RelatedMangas from '@features/detail/components/RelatedMangas.astro';
 import ShareButton from '@features/detail/components/ShareButton.vue';
 import SaveToListButton from '@features/detail/components/SaveToListButton.vue';
-import { HTTP_CONFIG, ROUTES } from '@/config/index.config';
+import CommentsSection from '@features/comments/components/CommentsSection.vue';
+import { HTTP_CONFIG, ROUTES, commentOgImagePath } from '@/config/index.config';
 import { useConfiguredCatalogService } from '@/composables/services/catalog';
+import { truncateText } from '@/features/comments/lib/comment-validation';
+import { getCommentsRuntime } from '@/features/comments/server/comments-runtime';
 import { buildBookGraph, buildBreadcrumbList, mergeGraphs } from '@/features/seo/lib/jsonld';
 import { resolveDefaultSiteOrigin } from '@/features/seo/lib/site-origin';
 import { buildDetailStats } from '@/features/detail/lib/detail-stats';
@@ -49,9 +52,40 @@ const latestChapter = chapters[0]?.number ?? '—';
 // The header renders a signed-in UserButton, so a personalized response must
 // never be cached publicly.
 const viewerId = typeof Astro.locals.auth === 'function' ? Astro.locals.auth().userId : null;
+const rawCommentId = Astro.url.searchParams.get('comment')?.trim() || null;
+const commentsRuntime = getCommentsRuntime();
+const commentMeta = rawCommentId ? commentsRuntime.repository.getMeta(rawCommentId, slug) : null;
+const focusedCommentId = commentMeta ? rawCommentId : null;
+const initialCommentsPage = commentsRuntime.repository.listComments({
+  slug,
+  sort: 'top',
+  page: 1,
+  viewerId,
+  focusCommentId: focusedCommentId,
+});
+const commentLoginRedirect = focusedCommentId
+  ? `${ROUTES.title(slug)}?comment=${encodeURIComponent(focusedCommentId)}`
+  : ROUTES.title(slug);
+const commentLoginUrl = ROUTES.withRedirect(ROUTES.login, commentLoginRedirect);
+const shareableComment = commentMeta && !commentMeta.deleted ? commentMeta : null;
+const basePageTitle = `${manga.title} — ${manga.type.toLowerCase()} de ${manga.author}`;
+const basePageDescription = `Lee ${manga.title} de ${manga.author} en INK/PXL. ${manga.volumeCount}, calificación ${manga.rating}.`;
+const pageTitle = shareableComment
+  ? `${shareableComment.authorName} comentó sobre ${manga.title}`
+  : basePageTitle;
+const pageDescription = shareableComment
+  ? `“${truncateText(shareableComment.body, 140)}” — comentario en ${manga.title}, ${manga.author}.`
+  : basePageDescription;
+const pageOgImage = shareableComment
+  ? commentOgImagePath(shareableComment.id)
+  : ROUTES.ogImage(manga.slug);
+const pageOgImageType = shareableComment ? 'image/png' : undefined;
+
 Astro.response.headers.set(
   'Cache-Control',
-  viewerId ? HTTP_CONFIG.cacheControl.private : HTTP_CONFIG.cacheControl.publicCatalog
+  viewerId || focusedCommentId
+    ? HTTP_CONFIG.cacheControl.private
+    : HTTP_CONFIG.cacheControl.publicCatalog
 );
 const breadcrumbs = [
   { label: 'Inicio', href: ROUTES.home },
@@ -71,9 +105,10 @@ const jsonLd = mergeGraphs([
 ---
 
 <BaseLayout
-  title={`${manga.title} — ${manga.type.toLowerCase()} de ${manga.author}`}
-  description={`Lee ${manga.title} de ${manga.author} en INK/PXL. ${manga.volumeCount}, calificación ${manga.rating}.`}
-  ogImage={ROUTES.ogImage(manga.slug)}
+  title={pageTitle}
+  description={pageDescription}
+  ogImage={pageOgImage}
+  ogImageType={pageOgImageType}
   jsonLd={jsonLd}
 >
   <Marquee />
@@ -218,6 +253,18 @@ const jsonLd = mergeGraphs([
         />
       </div>
     )}
+
+    <CommentsSection
+      client:visible
+      slug={slug}
+      mangaTitle={manga.title}
+      chapterNumbers={chapters.map((chapter) => chapter.number)}
+      viewerId={viewerId}
+      loginUrl={commentLoginUrl}
+      shareOrigin={siteUrl.replace(/\/+$/, '')}
+      initialPage={initialCommentsPage}
+      focusCommentId={focusedCommentId}
+    />
 
     {related.length > 0 && (
       <div class="mt-16">
