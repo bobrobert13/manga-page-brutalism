@@ -1,0 +1,99 @@
+---
+import { ROUTES } from '@/config/index.config';
+import type { Fragment } from '@/types/fragments';
+import FragmentCollage from './FragmentCollage.astro';
+
+interface Props {
+  fragment: Fragment;
+  showAuthor?: boolean;
+}
+
+const { fragment, showAuthor = true } = Astro.props;
+const href = ROUTES.fragment(fragment.id);
+---
+
+<article class="fragment-card">
+  <a
+    href={href}
+    class="fragment-card__media"
+    aria-label={`Ver fragmento de ${fragment.source.mangaTitle}`}
+  >
+    <FragmentCollage fragment={fragment} compact />
+  </a>
+
+  <div class="fragment-card__body">
+    {fragment.thought && <p class="fragment-card__thought">“{fragment.thought}”</p>}
+    <p class="fragment-card__meta">
+      {fragment.source.mangaTitle} · Cap. {fragment.source.chapterNumber}
+      {showAuthor && ` · @${fragment.author.handle}`}
+    </p>
+    <a href={href} class="fragment-card__link">
+      Ver fragmento <span aria-hidden="true">→</span>
+    </a>
+  </div>
+</article>
+
+<style>
+  .fragment-card {
+    display: flex;
+    flex-direction: column;
+    background: var(--color-paper);
+    border: 3px solid var(--color-ink);
+    box-shadow: 6px 6px 0 0 var(--color-ink);
+    overflow: hidden;
+  }
+
+  .fragment-card__media {
+    display: block;
+    padding: 16px;
+    background: var(--color-ink-alpha-04);
+    border-bottom: 3px solid var(--color-ink);
+    min-height: 220px;
+    text-decoration: none;
+  }
+
+  .fragment-card__body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+  }
+
+  .fragment-card__thought {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  .fragment-card__meta {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--color-muted);
+  }
+
+  .fragment-card__link {
+    align-self: flex-start;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .fragment-card__media:hover,
+  .fragment-card__media:focus-visible {
+    background: var(--color-yellow);
+  }
+</style>

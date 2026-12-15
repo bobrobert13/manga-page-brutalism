@@ -1,0 +1,107 @@
+---
+import type { Fragment } from '@/types/fragments';
+import { croppedFragmentPageSvg } from '../lib/fragment-crops';
+
+interface Props {
+  fragment: Fragment;
+  compact?: boolean;
+}
+
+const { fragment, compact = false } = Astro.props;
+const tiles = fragment.crops.map((crop) => ({
+  crop,
+  svg: croppedFragmentPageSvg(fragment, crop),
+}));
+---
+
+<div
+  class:list={[
+    'fragment-collage',
+    `fragment-collage--${fragment.layout}`,
+    compact && 'fragment-collage--compact',
+  ]}
+>
+  {tiles.map(({ crop, svg }) => (
+    <figure
+      class="fragment-tile"
+      role="img"
+      aria-label={`Recorte de la página ${crop.page} de ${fragment.source.mangaTitle}`}
+    >
+      <div class="fragment-tile__frame" set:html={svg} />
+    </figure>
+  ))}
+</div>
+
+<style>
+  .fragment-collage {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .fragment-collage--vertical {
+    flex-direction: column;
+  }
+
+  .fragment-collage--horizontal {
+    flex-direction: row;
+    justify-content: flex-start;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    scrollbar-width: thin;
+  }
+
+  .fragment-tile {
+    margin: 0;
+    flex: 0 0 auto;
+    max-width: 100%;
+    border: 3px solid var(--color-ink);
+    box-shadow: 6px 6px 0 0 var(--color-ink);
+    background: var(--color-paper);
+    overflow: hidden;
+  }
+
+  .fragment-tile__frame {
+    line-height: 0;
+  }
+
+  .fragment-tile__frame :global(svg) {
+    display: block;
+  }
+
+  .fragment-collage--vertical .fragment-tile {
+    width: 100%;
+  }
+
+  .fragment-collage--vertical .fragment-tile__frame :global(svg) {
+    width: 100%;
+    height: auto;
+  }
+
+  .fragment-collage--horizontal .fragment-tile {
+    height: clamp(180px, 40vw, 360px);
+  }
+
+  .fragment-collage--horizontal .fragment-tile__frame :global(svg) {
+    width: auto;
+    height: 100%;
+    max-width: none;
+  }
+
+  .fragment-collage--compact.fragment-collage--vertical {
+    max-height: 340px;
+    overflow: hidden;
+    justify-content: flex-start;
+  }
+
+  .fragment-collage--compact.fragment-collage--vertical .fragment-tile {
+    box-shadow: 4px 4px 0 0 var(--color-ink);
+  }
+
+  .fragment-collage--compact.fragment-collage--horizontal .fragment-tile {
+    height: 200px;
+    box-shadow: 4px 4px 0 0 var(--color-ink);
+  }
+</style>
