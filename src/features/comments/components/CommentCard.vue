@@ -148,11 +148,12 @@ onUnmounted(() => {
   <article
     :id="`comment-${comment.id}`"
     :data-comment-id="comment.id"
+    :data-comment-variant="variant"
     tabindex="-1"
     class="scroll-mt-28"
     :class="variant === 'root' ? 'brutal-border brutal-shadow bg-paper' : 'bg-paper'"
   >
-    <div class="p-4 md:p-5 flex flex-col gap-3">
+    <div class="p-4 md:p-5 flex flex-col gap-3" data-comment-content>
       <header class="flex items-center gap-3 flex-wrap">
         <template v-if="comment.author">
           <img
@@ -361,36 +362,29 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <ul
-      v-if="variant === 'root' && comment.replies.length > 0"
-      class="border-t-[3px] border-ink"
-      aria-label="Respuestas"
-      data-replies
-    >
-      <li
-        v-for="reply in comment.replies"
-        :key="reply.id"
-        class="border-t-[3px] border-ink first:border-t-0"
-      >
-        <CommentCard
-          :comment="reply"
-          variant="reply"
-          :viewer-id="viewerId"
-          :login-url="loginUrl"
-          :manga-title="mangaTitle"
-          :share-origin="shareOrigin"
-          :pending-ids="pendingIds"
-          :reply-to-id="replyToId"
-          :reply-submitting="replySubmitting"
-          :reply-error="replyError"
-          :reply-reset-key="replyResetKey"
-          @react="emit('react', $event)"
-          @delete="emit('delete', $event)"
-          @open-reply="emit('open-reply', $event)"
-          @close-reply="emit('close-reply')"
-          @submit-reply="emit('submit-reply', $event)"
-        />
-      </li>
-    </ul>
+    <div v-if="variant === 'root' && comment.replies.length > 0" class="border-t-[3px] border-ink">
+      <ul class="comment-tree" aria-label="Respuestas" data-replies>
+        <li v-for="reply in comment.replies" :key="reply.id" class="comment-tree-item">
+          <CommentCard
+            :comment="reply"
+            variant="reply"
+            :viewer-id="viewerId"
+            :login-url="loginUrl"
+            :manga-title="mangaTitle"
+            :share-origin="shareOrigin"
+            :pending-ids="pendingIds"
+            :reply-to-id="replyToId"
+            :reply-submitting="replySubmitting"
+            :reply-error="replyError"
+            :reply-reset-key="replyResetKey"
+            @react="emit('react', $event)"
+            @delete="emit('delete', $event)"
+            @open-reply="emit('open-reply', $event)"
+            @close-reply="emit('close-reply')"
+            @submit-reply="emit('submit-reply', $event)"
+          />
+        </li>
+      </ul>
+    </div>
   </article>
 </template>

@@ -90,9 +90,15 @@ describe('CommentCard', () => {
       }),
     });
     expect(wrapper.get('[data-deleted-placeholder]').text()).toBe('[comentario eliminado]');
-    expect(wrapper.find('#comment-c1 > div [data-reaction="like"]').exists()).toBe(false);
-    expect(wrapper.find('#comment-c1 > div [data-share-toggle]').exists()).toBe(false);
-    expect(wrapper.find('#comment-c1 > div [data-reply-toggle]').exists()).toBe(false);
+    expect(
+      wrapper.find('#comment-c1 > [data-comment-content] [data-reaction="like"]').exists()
+    ).toBe(false);
+    expect(wrapper.find('#comment-c1 > [data-comment-content] [data-share-toggle]').exists()).toBe(
+      false
+    );
+    expect(wrapper.find('#comment-c1 > [data-comment-content] [data-reply-toggle]').exists()).toBe(
+      false
+    );
     expect(wrapper.text()).toContain('sigue visible');
     wrapper.unmount();
   });
@@ -194,8 +200,11 @@ describe('CommentCard', () => {
     const wrapper = mountCard({ comment: comment({ replies: [reply] }) });
 
     expect(wrapper.get('[data-replies]').text()).toContain('Coincido.');
+    expect(wrapper.get('[data-replies]').attributes('aria-label')).toBe('Respuestas');
     expect(wrapper.get('[data-replies] img').attributes('src')).toBe('https://img.test/c.png');
+    expect(wrapper.get('[data-comment-id="c1"]').attributes('data-comment-variant')).toBe('root');
     const replyCard = wrapper.get('[data-comment-id="r1"]');
+    expect(replyCard.attributes('data-comment-variant')).toBe('reply');
     expect(replyCard.classes()).not.toContain('brutal-border');
 
     await replyCard.get('[data-reaction="heart"]').trigger('click');
