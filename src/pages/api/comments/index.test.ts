@@ -34,6 +34,7 @@ function profileFor(userId: string) {
     ok: true,
     data: {
       id: userId,
+      username: 'guts',
       firstName: 'Guts',
       lastName: null,
       primaryEmail: null,

@@ -6,7 +6,7 @@ import {
   jsonResponse,
   sessionUserId,
   unauthorizedResponse,
-} from '@/features/comments/server/http';
+} from '@/composables/services/shared/server-http';
 
 export const prerender = false;
 

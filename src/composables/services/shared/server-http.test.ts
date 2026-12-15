@@ -5,7 +5,7 @@ import {
   readJsonBody,
   sessionUserId,
   unauthorizedResponse,
-} from './http';
+} from './server-http';
 
 describe('comment API http helpers', () => {
   it('serializes private JSON with no-store caching', async () => {

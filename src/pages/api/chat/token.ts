@@ -28,6 +28,7 @@ function json(body: unknown, status: number): Response {
 function fallbackProfile(userId: string): AccountProfile {
   return {
     id: userId,
+    username: null,
     firstName: null,
     lastName: null,
     primaryEmail: null,

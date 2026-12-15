@@ -6,6 +6,7 @@ import type { AccountProfile } from './account.types';
 
 interface AccountUserRecord {
   id: string;
+  username?: string | null;
   firstName: string | null;
   lastName: string | null;
   primaryEmailAddressId: string | null;
@@ -35,6 +36,7 @@ export function useAccountService(context: APIContext, options: AccountServiceOp
 
       return success({
         id: user.id,
+        username: user.username ?? null,
         firstName: user.firstName,
         lastName: user.lastName,
         primaryEmail,

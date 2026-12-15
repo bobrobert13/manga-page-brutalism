@@ -28,6 +28,7 @@ beforeEach(() => {
     ok: true,
     data: {
       id: userId,
+      username: 'casca',
       firstName: 'Casca',
       lastName: null,
       primaryEmail: null,

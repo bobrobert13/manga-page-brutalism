@@ -19,6 +19,7 @@ export function actorFromProfile(profile: AccountProfile): CommentActor {
 export function fallbackProfile(userId: string): AccountProfile {
   return {
     id: userId,
+    username: null,
     firstName: null,
     lastName: null,
     primaryEmail: null,

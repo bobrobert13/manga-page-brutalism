@@ -84,6 +84,12 @@ export default defineConfig({
         access: 'secret',
         optional: true,
       }),
+      // Server-only fragments: separate SQLite file on the shared data volume.
+      FRAGMENTS_DB_PATH: envField.string({
+        context: 'server',
+        access: 'secret',
+        optional: true,
+      }),
       CENTRIFUGO_API_URL: envField.string({
         context: 'server',
         access: 'secret',

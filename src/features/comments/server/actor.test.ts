@@ -6,6 +6,7 @@ describe('comment actor helpers', () => {
     expect(
       actorFromProfile({
         id: 'user_1',
+        username: 'guts',
         firstName: 'Guts',
         lastName: 'Black',
         primaryEmail: null,

@@ -7,6 +7,7 @@ const context = {} as APIContext;
 function user(overrides: Record<string, unknown> = {}) {
   return {
     id: 'user_123',
+    username: 'guts_reader',
     firstName: 'Guts',
     lastName: 'Reader',
     primaryEmailAddressId: 'email_primary',
@@ -35,6 +36,7 @@ describe('useAccountService', () => {
       ok: true,
       data: {
         id: 'user_123',
+        username: 'guts_reader',
         firstName: 'Guts',
         lastName: 'Reader',
         primaryEmail: 'primary@example.test',

@@ -1,6 +1,10 @@
 import type { APIRoute } from 'astro';
 import { getCommentsRuntime } from '@/features/comments/server/comments-runtime';
-import { jsonResponse, sessionUserId, unauthorizedResponse } from '@/features/comments/server/http';
+import {
+  jsonResponse,
+  sessionUserId,
+  unauthorizedResponse,
+} from '@/composables/services/shared/server-http';
 
 export const prerender = false;
 

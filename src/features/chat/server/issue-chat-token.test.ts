@@ -12,6 +12,7 @@ function keyOf(secret = SECRET): Uint8Array {
 
 const profile = {
   id: 'user_123',
+  username: 'alicia',
   firstName: 'Alicia',
   lastName: 'Pérez',
   primaryEmail: null,

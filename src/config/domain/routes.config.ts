@@ -16,6 +16,8 @@ export const ROUTES = {
   title: (slug: string) => `/titulo/${encodePathSegment(slug)}`,
   chapter: (slug: string, chapter: string | number) =>
     `/titulo/${encodePathSegment(slug)}/${encodePathSegment(chapter)}`,
+  fragment: (id: string) => `/fragmento/${encodePathSegment(id)}`,
+  profile: (handle: string) => `/perfil/${encodePathSegment(handle)}`,
   ogImage: (slug: string) => `/og/${encodePathSegment(slug)}.svg`,
   withRedirect: (route: string, redirectTo: string) =>
     `${route}?redirect_url=${encodeURIComponent(redirectTo)}`,
