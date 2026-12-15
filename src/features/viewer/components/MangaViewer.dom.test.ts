@@ -1,4 +1,4 @@
-import { shallowMount } from '@vue/test-utils';
+import { shallowMount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 
 import MangaViewer from '@/features/viewer/components/MangaViewer.vue';
@@ -7,6 +7,7 @@ import ViewerControls from '@/features/viewer/components/ViewerControls.vue';
 import ViewerFeedback from '@/features/viewer/components/ViewerFeedback.vue';
 import ViewerIndicator from '@/features/viewer/components/ViewerIndicator.vue';
 import ViewerStage from '@/features/viewer/components/ViewerStage.vue';
+import FragmentDock from '@/features/fragments/components/FragmentDock.vue';
 
 // The real adapter touches the DOM through Driver.js; the island only needs it
 // to exist so the tour composable can be wired.
@@ -93,6 +94,19 @@ describe('MangaViewer', () => {
     const chat = wrapper.get('.vp-dock__bar').get('[data-chat-stub]');
     expect(chat.attributes('data-slug')).toBe(PROPS.mangaSlug);
     expect(chat.attributes('data-title')).toBe(PROPS.mangaTitle);
+  });
+
+  it('mounts the fragment dock in the dock bar with chapter context', () => {
+    const wrapper = shallowMount(MangaViewer, { props: { ...PROPS, userId: 'user_1' } });
+    expect(wrapper.get('.vp-dock__bar').findComponent(FragmentDock).exists()).toBe(true);
+    const dock = wrapper.getComponent(FragmentDock) as unknown as VueWrapper;
+    expect(dock.props()).toMatchObject({
+      mangaSlug: PROPS.mangaSlug,
+      mangaTitle: PROPS.mangaTitle,
+      chapterNumber: PROPS.chapterNumber,
+      chapterTitle: PROPS.chapterTitle,
+      userId: 'user_1',
+    });
   });
 
   it('keeps the chat unmounted for anonymous readers', () => {

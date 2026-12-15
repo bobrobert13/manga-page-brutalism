@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useRecentManga } from '@/features/catalog/composables/useRecentMangas';
 import { useViewerController } from '@/features/viewer/composables/useViewerController';
 import { VIEWER_CONFIG, type ReadingMode } from '@/config/index.config';
-import { generatePages } from '@/features/viewer/lib/page-placeholder';
+import { generatePages } from '@/lib/page-placeholder';
 import { createDriverTourEngine } from '@/features/viewer/tour/tour.driver';
 import { useViewerTour } from '@/features/viewer/tour/useViewerTour';
 import type { ViewerProps } from '@/types/viewer';
@@ -14,6 +14,7 @@ import ViewerControls from './ViewerControls.vue';
 import ViewerChapterNav from './ViewerChapterNav.vue';
 import ViewerFeedback from './ViewerFeedback.vue';
 import ChatDock from '@/features/chat/components/ChatDock.vue';
+import FragmentDock from '@/features/fragments/components/FragmentDock.vue';
 
 const props = withDefaults(defineProps<ViewerProps>(), {
   initialMode: VIEWER_CONFIG.defaultMode,
@@ -117,6 +118,13 @@ function onClose() {
       <div class="vp-dock__bar">
         <ViewerIndicator />
         <ViewerControls />
+        <FragmentDock
+          :manga-slug="props.mangaSlug"
+          :manga-title="props.mangaTitle"
+          :chapter-number="props.chapterNumber"
+          :chapter-title="props.chapterTitle"
+          :user-id="props.userId"
+        />
         <ChatDock
           v-if="props.userId"
           :manga-slug="props.mangaSlug"
