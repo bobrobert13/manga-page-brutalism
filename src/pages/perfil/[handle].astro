@@ -1,0 +1,86 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Marquee from '@ui/effects/Marquee.astro';
+import SiteHeader from '@ui/navigators/SiteHeader.astro';
+import SiteFooter from '@ui/navigators/SiteFooter.astro';
+import FragmentCard from '@features/fragments/components/FragmentCard.astro';
+import { HTTP_CONFIG, ROUTES, SITE, normalizeHandle } from '@/config/index.config';
+import { getFragmentsRuntime } from '@/features/fragments/server/fragments-runtime';
+
+export const prerender = false;
+
+const handle = normalizeHandle(Astro.params.handle ?? '');
+const profile = handle ? getFragmentsRuntime().repository.getProfile(handle) : null;
+if (!profile) {
+  return new Response(null, { status: 404 });
+}
+
+// El perfil cambia cuando el dueño publica u oculta fragmentos: no se cachea.
+Astro.response.headers.set('Cache-Control', HTTP_CONFIG.cacheControl.private);
+
+const { author, fragments } = profile;
+const title = `${author.name} (@${author.handle}) — Fragmentos`;
+const description = `Fragmentos públicos de ${author.name} (@${author.handle}) en ${SITE.name}.`;
+const countLabel =
+  fragments.length === 1 ? '1 fragmento público' : `${fragments.length} fragmentos públicos`;
+---
+
+<BaseLayout title={title} description={description}>
+  <Marquee />
+  <SiteHeader active="comunidad" />
+
+  <main id="main" class="px-6 md:px-12 py-10 md:py-14 grid-bg border-b-[3px] border-ink">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <p class="font-mono text-[11px] uppercase tracking-[0.22em] opacity-70">
+        /perfil · @{author.handle}
+      </p>
+      <a
+        href={ROUTES.catalog}
+        class="font-mono text-[11px] uppercase tracking-[0.18em] underline underline-offset-4 hover:text-red-text"
+      >
+        Volver al catálogo
+      </a>
+    </div>
+
+    <header class="flex flex-wrap items-center gap-4 mt-6">
+      {author.avatarUrl && (
+        <img
+          src={author.avatarUrl}
+          alt=""
+          width="72"
+          height="72"
+          loading="lazy"
+          class="w-[72px] h-[72px] border-[3px] border-ink object-cover bg-paper"
+        />
+      )}
+      <div class="min-w-0">
+        <span class="inline-block brutal-border bg-yellow text-brand-ink font-mono text-[10px] uppercase tracking-[0.18em] px-3 py-1">
+          Perfil de lector
+        </span>
+        <h1 class="font-display text-[clamp(2rem,5vw,4rem)] tracking-tighter leading-[0.9] mt-2 break-words">
+          {author.name}
+        </h1>
+        <p class="font-mono text-xs uppercase tracking-[0.16em] mt-2 opacity-70">
+          @{author.handle} · {countLabel}
+        </p>
+      </div>
+    </header>
+
+    {fragments.length === 0 ? (
+      <div class="mt-10 brutal-border brutal-shadow bg-paper p-6 md:p-8 max-w-2xl">
+        <h2 class="font-display text-2xl tracking-tight">Todavía no hay fragmentos públicos</h2>
+        <p class="mt-2 text-sm">Cuando {author.name} comparta un fragmento, va a aparecer acá.</p>
+      </div>
+    ) : (
+      <section aria-label="Fragmentos públicos" class="mt-10">
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+          {fragments.map((fragment) => (
+            <FragmentCard fragment={fragment} showAuthor={false} />
+          ))}
+        </div>
+      </section>
+    )}
+  </main>
+
+  <SiteFooter />
+</BaseLayout>

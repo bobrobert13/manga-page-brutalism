@@ -87,6 +87,10 @@ const tiles = computed(() =>
   height: 180px;
 }
 
+.fragment-tiles--horizontal .fragment-tiles__frame {
+  height: 100%;
+}
+
 .fragment-tiles--horizontal .fragment-tiles__frame :deep(svg) {
   width: auto;
   height: 100%;

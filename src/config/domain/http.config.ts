@@ -8,7 +8,7 @@ export const HTTP_CONFIG = {
   cacheControl: {
     publicCatalog: 'public, max-age=60, stale-while-revalidate=300',
     private: 'private, no-store',
-    ogImage: 'public, max-age=3600, stale-while-revalidate=86400',
+    ogImage: 'private, no-store',
   },
 } as const;
 

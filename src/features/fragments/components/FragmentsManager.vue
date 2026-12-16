@@ -297,6 +297,15 @@ async function confirmDelete(fragment: Fragment): Promise<void> {
   min-width: 0;
 }
 
+.fragments-manager__preview :deep(.fragment-tiles--horizontal) {
+  gap: 8px;
+  overflow-x: visible;
+}
+
+.fragments-manager__preview :deep(.fragment-tiles--horizontal .fragment-tiles__tile) {
+  height: 92px;
+}
+
 .fragments-manager__content {
   display: flex;
   flex-direction: column;

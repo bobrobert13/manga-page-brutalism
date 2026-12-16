@@ -73,6 +73,19 @@ describe('useFragmentShare', () => {
     });
     await rejected.shareCard();
     expect(rejected.feedbackTone.value).toBe('error');
+
+    const aborted = useFragmentShare({
+      fragment: ref(FRAGMENT),
+      deps: deps({
+        share: vi
+          .fn()
+          .mockRejectedValue(Object.assign(new Error('cancel'), { name: 'AbortError' })),
+        download,
+      }),
+    });
+    await aborted.shareCard();
+    expect(aborted.feedback.value).toBeNull();
+    expect(aborted.feedbackTone.value).toBe('info');
   });
 
   it('downloads the card and reports missing blob', async () => {

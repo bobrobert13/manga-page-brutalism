@@ -223,6 +223,53 @@ puede desalojar streams de historial sin avisar y romper el backlog.
 | `src/features/chat/composables/useChatChannel.ts` | Ciclo del canal sobre un port de `centrifuge` |
 | `src/features/chat/components/ChatDock.vue` | Contador, panel y envío |
 
+## Fragmentos
+
+Un fragmento es un collage de hasta cuatro recortes normalizados sobre páginas
+del capítulo que se está leyendo, con un pensamiento opcional de hasta 280
+caracteres. El dueño decide si es público o privado; el modo privado responde
+404 en todas las rutas públicas.
+
+```text
+Visor (FragmentDock → FragmentStudio)
+        │  POST /api/fragments
+        ▼
+SQLite fragments.sqlite (volumen /app/data)
+        ├── GET/PATCH/DELETE /api/fragments[/:id]  (dueño, Clerk)
+        ├── /fragmento/[id]                        (público + pensamiento + share)
+        ├── /perfil/[handle]                       (solo públicos, handle de Clerk)
+        └── /api/og/fragment/[id]                  (PNG 1200×630, Satori+resvg)
+```
+
+Decisiones que sostienen el modelo:
+
+- **Snapshot canónico.** Al crear, la ruta valida manga/capítulo/pageCount con
+  el catálogo y guarda título, portada, patrón, acrónimo, cantidad de páginas y
+  autor (`username`, nombre y avatar) en la fila. El perfil y el OG no consultan
+  Clerk ni el catálogo en cada visita.
+- **Mismo volumen, otra base.** `FRAGMENTS_DB_PATH` comparte `/app/data` con
+  comentarios pero en un archivo propio; esquema idempotente con `node:sqlite`.
+- **Recortes en SVG.** Las páginas son SVG generados; un recorte cambia el
+  `viewBox` y sirve igual para miniaturas, canvas y tarjetas OG rasterizadas.
+- **Compartir sin storage.** La tarjeta se dibuja en canvas (1080px de ancho),
+  se comparte como archivo con Web Share API o se descarga, y el enlace público
+  se copia al portapapeles. La preview social es un PNG generado al vuelo.
+- **Sin integración con comentarios.** En esta rama comentarios queda intacto:
+  el fragmento se comparte pegando PNG o enlace.
+- **Username obligatorio.** Clerk expone `username` en `AccountProfile`; sin él
+  guardar responde `username_required` y `/cuenta` pide configurarlo.
+
+| Archivo | Rol |
+| --- | --- |
+| `src/config/domain/fragments.config.ts` | Límites, layouts, handles y ruta OG |
+| `src/features/fragments/lib/fragment-validation.ts` | Validación pura de borradores |
+| `src/features/fragments/lib/fragment-crops.ts` | Recorte SVG, data URI y drag normalizado |
+| `src/features/fragments/lib/fragment-card*.ts` | Layout y dibujo de tarjeta PNG |
+| `src/features/fragments/server/fragments.repository.ts` | SQLite: crear, listar, perfil, editar, borrar |
+| `src/features/fragments/server/og-card.ts` | Tarjeta OG 1200×630 con Satori + resvg |
+| `src/features/fragments/components/FragmentStudio.vue` | Dialog de recorte y collage en el visor |
+| `src/features/fragments/components/FragmentsManager.vue` | Gestión en `/cuenta` |
+
 ## Validación
 
 Antes de entregar cambios:

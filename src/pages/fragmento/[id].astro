@@ -22,7 +22,8 @@ if (!fragment) {
   return new Response(null, { status: 404 });
 }
 
-Astro.response.headers.set('Cache-Control', HTTP_CONFIG.cacheControl.publicCatalog);
+// La visibilidad puede cambiar en cualquier momento: no se cachea la página.
+Astro.response.headers.set('Cache-Control', HTTP_CONFIG.cacheControl.private);
 
 const title = `Fragmento de ${fragment.source.mangaTitle} — @${fragment.author.handle}`;
 const description =

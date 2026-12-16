@@ -55,5 +55,8 @@ docs/prototype/
 # local Centrifugo/Redis data when bind-mounted instead of a named volume
 centrifugo/data/
 
+# runtime SQLite databases (comments, fragments)
+data/*.sqlite*
+
 # design review artifacts (local-only)
 .impeccable/

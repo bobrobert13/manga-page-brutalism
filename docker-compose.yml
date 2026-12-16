@@ -34,8 +34,9 @@ services:
       CLERK_SECRET_KEY: ${CLERK_SECRET_KEY:?set CLERK_SECRET_KEY in .env}
       CENTRIFUGO_TOKEN_SECRET: ${CENTRIFUGO_TOKEN_SECRET:?set CENTRIFUGO_TOKEN_SECRET in .env}
       PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-}
-      # Comentarios: SQLite persistente y publicación de avisos por HTTP API.
+      # Comentarios y fragmentos: SQLite persistente en el mismo volumen.
       COMMENTS_DB_PATH: /app/data/comments.sqlite
+      FRAGMENTS_DB_PATH: /app/data/fragments.sqlite
       CENTRIFUGO_API_URL: http://centrifugo:8000/api
       CENTRIFUGO_API_KEY: ${CENTRIFUGO_API_KEY:?set CENTRIFUGO_API_KEY in .env}
     volumes:

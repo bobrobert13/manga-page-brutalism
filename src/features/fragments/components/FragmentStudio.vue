@@ -24,6 +24,7 @@ const panelRef = ref<HTMLElement | null>(null);
 const stageRef = ref<HTMLElement | null>(null);
 const active = ref(false);
 useFocusTrap(panelRef, active);
+let previousBodyOverflow = '';
 
 const service = useFragmentsService();
 const studio = useFragmentStudio({
@@ -93,6 +94,7 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 function requestClose(): void {
+  if (studio.isSaving.value) return;
   emit('close');
 }
 
@@ -109,11 +111,14 @@ const thoughtValue = computed({
 onMounted(() => {
   document.addEventListener('keydown', onKeydown);
   active.value = true;
+  previousBodyOverflow = document.body.style.overflow;
+  document.body.style.overflow = 'hidden';
   void nextTick(() => panelRef.value?.focus());
 });
 
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKeydown);
+  document.body.style.overflow = previousBodyOverflow;
 });
 </script>
 

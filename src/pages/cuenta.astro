@@ -18,8 +18,10 @@ import SiteFooter from '@ui/navigators/SiteFooter.astro';
 import StatsGrid from '@features/home/components/StatsGrid.astro';
 import { UserButton } from '@clerk/astro/components';
 import { clerkAppearance } from '@/features/auth/lib/clerk-appearance';
-import { HTTP_CONFIG, ROUTES, SITE } from '@/config/index.config';
+import { HTTP_CONFIG, ROUTES, SITE, normalizeHandle } from '@/config/index.config';
 import { useAccountService } from '@/composables/services/account/useAccountService';
+import FragmentsManager from '@/features/fragments/components/FragmentsManager.vue';
+import { getFragmentsRuntime } from '@/features/fragments/server/fragments-runtime';
 
 // Server-side gate: redirect signed-out users to /login with a redirect_url
 // query param so they bounce back after auth.
@@ -36,6 +38,15 @@ if (!profileResult.ok) {
 }
 const user = profileResult.data;
 Astro.response.headers.set('Cache-Control', HTTP_CONFIG.cacheControl.private);
+const fragments = getFragmentsRuntime().repository.listByAuthor(auth.userId);
+const publicHandle = normalizeHandle(user.username);
+const publicProfileHref =
+  publicHandle && fragments.length > 0 ? ROUTES.profile(publicHandle) : null;
+const profileHint = !publicHandle
+  ? 'Configurá un nombre de usuario en tu cuenta de Clerk para guardar fragmentos y publicar tu perfil.'
+  : fragments.length === 0
+    ? 'Guardá tu primer fragmento desde el visor para activar tu perfil público.'
+    : null;
 
 const STATS = [
   { label: 'Títulos leídos', value: '—', tone: 'paper' as const },
@@ -81,11 +92,17 @@ const STATS = [
           </div>
           <div class="brutal-border p-4">
             <dt class="text-[10px] uppercase tracking-[0.18em] opacity-60 mb-1">Email</dt>
-            <dd>{user.primaryEmail ?? '—'}</dd>
+            <dd class="break-all">{user.primaryEmail ?? '—'}</dd>
           </div>
           <div class="brutal-border p-4">
             <dt class="text-[10px] uppercase tracking-[0.18em] opacity-60 mb-1">Nombre</dt>
-            <dd>{[user?.firstName, user?.lastName].filter(Boolean).join(' ') || '—'}</dd>
+            <dd class="break-words">
+              {[user?.firstName, user?.lastName].filter(Boolean).join(' ') || '—'}
+            </dd>
+          </div>
+          <div class="brutal-border p-4">
+            <dt class="text-[10px] uppercase tracking-[0.18em] opacity-60 mb-1">Usuario</dt>
+            <dd>{publicHandle ? `@${publicHandle}` : 'Sin configurar'}</dd>
           </div>
           <div class="brutal-border p-4">
             <dt class="text-[10px] uppercase tracking-[0.18em] opacity-60 mb-1">Miembro desde</dt>
@@ -101,14 +118,30 @@ const STATS = [
           </div>
         </dl>
 
-        <div class="mt-6">
+        <div class="mt-6 flex flex-wrap gap-3">
           <a
             href={ROUTES.readingList}
             class="cta-primary px-6 py-3 font-display text-base inline-flex items-center gap-2"
           >
             Mi lista de lectura <span aria-hidden="true">→</span>
           </a>
+          {publicProfileHref && (
+            <a
+              href={publicProfileHref}
+              class="brutal-border brutal-shadow bg-paper px-6 py-3 font-mono text-xs font-bold uppercase tracking-[0.14em] inline-flex items-center gap-2"
+            >
+              Ver mi perfil público <span aria-hidden="true">→</span>
+            </a>
+          )}
         </div>
+        {profileHint && (
+          <p
+            class="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-red-text"
+            role="status"
+          >
+            {profileHint}
+          </p>
+        )}
       </section>
 
       <section class="col-span-12 md:col-span-5" aria-labelledby="account-actions">
@@ -144,6 +177,14 @@ const STATS = [
       <div class="w-12 h-[3px] bg-red mt-2 mb-4" aria-hidden="true"></div>
       <StatsGrid stats={STATS} />
     </div>
+
+    <section class="mt-12 md:mt-16 rise d3" aria-labelledby="fragments-heading">
+      <h2 id="fragments-heading" class="font-display text-xl md:text-2xl tracking-tighter">
+        Mis fragmentos
+      </h2>
+      <div class="w-12 h-[3px] bg-yellow mt-2 mb-4" aria-hidden="true"></div>
+      <FragmentsManager client:visible fragments={fragments} />
+    </section>
   </main>
 
   <SiteFooter />

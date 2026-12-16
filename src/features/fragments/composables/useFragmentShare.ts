@@ -124,8 +124,10 @@ export function useFragmentShare(options: { fragment: Ref<Fragment>; deps?: Frag
       } else {
         await downloadCard();
       }
-    } catch {
-      notify('No se pudo compartir. Probá descargar la tarjeta.', 'error');
+    } catch (error) {
+      if ((error as { name?: string } | null)?.name !== 'AbortError') {
+        notify('No se pudo compartir. Probá descargar la tarjeta.', 'error');
+      }
     } finally {
       isSharing.value = false;
     }
