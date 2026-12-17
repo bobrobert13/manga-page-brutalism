@@ -123,4 +123,100 @@
   .cl-dividerText {
     opacity: 0.65 !important;
   }
+
+  /* Account popover — same brutalist surface as the rest of the site and no
+     Clerk branding footer ("Secured by Clerk" / development badge). */
+  .cl-userButtonTrigger {
+    border: 3px solid var(--color-ink) !important;
+    border-radius: 0 !important;
+    background-color: var(--color-paper) !important;
+    box-shadow: 3px 3px 0 0 var(--color-ink) !important;
+    padding: 0 !important;
+  }
+
+  .cl-userButtonAvatarBox {
+    border: 3px solid var(--color-ink) !important;
+    border-radius: 0 !important;
+    background-color: var(--color-paper) !important;
+    width: 40px !important;
+    height: 40px !important;
+  }
+
+  .cl-userButtonPopoverCard {
+    overflow: hidden !important;
+  }
+
+  .cl-userButtonPopoverMain {
+    padding: 0 !important;
+  }
+
+  .cl-userPreview {
+    border: 0 !important;
+    border-bottom: 3px solid var(--color-ink) !important;
+    background-color: var(--color-paper) !important;
+    color: var(--color-ink) !important;
+    padding: 0.875rem !important;
+  }
+
+  .cl-userPreviewMainIdentifier,
+  .cl-userPreviewMainIdentifierText {
+    color: var(--color-ink) !important;
+    font-family: var(--font-display) !important;
+    font-size: 0.95rem !important;
+    letter-spacing: 0.01em !important;
+    text-transform: uppercase !important;
+  }
+
+  .cl-userPreviewSecondaryIdentifier {
+    color: var(--color-ink) !important;
+    opacity: 0.7 !important;
+    font-family: var(--font-mono) !important;
+    font-size: 10px !important;
+    letter-spacing: 0.14em !important;
+    text-transform: uppercase !important;
+  }
+
+  .cl-userButtonPopoverActions {
+    padding: 0 !important;
+    border-top: 0 !important;
+    background-color: var(--color-paper) !important;
+  }
+
+  .cl-userButtonPopoverActionButton {
+    width: 100% !important;
+    justify-content: flex-start !important;
+    gap: 0.75rem !important;
+    min-height: 48px !important;
+    padding: 0.85rem 1rem !important;
+    border: 0 !important;
+    border-bottom: 2px solid var(--color-ink) !important;
+    border-radius: 0 !important;
+    background-color: var(--color-paper) !important;
+    color: var(--color-ink) !important;
+    box-shadow: none !important;
+    font-family: var(--font-mono) !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.16em !important;
+    text-transform: uppercase !important;
+  }
+
+  .cl-userButtonPopoverActionButton:hover {
+    background-color: var(--color-ink) !important;
+    color: var(--color-paper) !important;
+  }
+
+  .cl-userButtonPopoverActionButton:focus-visible {
+    outline: 3px solid var(--color-red) !important;
+    outline-offset: -3px !important;
+  }
+
+  .cl-userButtonPopoverActionButtonIconBox,
+  .cl-userButtonPopoverActionButtonIcon {
+    color: inherit !important;
+  }
+
+  .cl-userButtonPopoverFooter {
+    display: none !important;
+  }
 }

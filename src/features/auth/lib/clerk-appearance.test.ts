@@ -76,4 +76,13 @@ describe('clerkAppearance', () => {
     expect(elements?.headerTitle?.display).toBe('none');
     expect(elements?.headerSubtitle?.display).toBe('none');
   });
+
+  it('brands the account popover and hides the Clerk footer', () => {
+    const elements = clerkAppearance.elements;
+    expect(elements?.userButtonTrigger?.borderRadius).toBe('0');
+    expect(elements?.userButtonPopoverCard?.borderRadius).toBe('0');
+    expect(elements?.userButtonPopoverActionButton?.textTransform).toBe('uppercase');
+    expect(elements?.userButtonPopoverActionButton?.fontFamily).toContain('Space Mono');
+    expect(elements?.userButtonPopoverFooter?.display).toBe('none');
+  });
 });

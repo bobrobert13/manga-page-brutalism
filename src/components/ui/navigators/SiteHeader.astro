@@ -73,7 +73,12 @@ const headerClass = sticky
       <ThemeToggle />
 
       {userId ? (
-        <UserButton appearance={clerkAppearance} signInUrl={ROUTES.login} userProfileMode="modal" />
+        <UserButton
+          appearance={clerkAppearance}
+          signInUrl={ROUTES.login}
+          userProfileMode="navigation"
+          userProfileUrl={ROUTES.account}
+        />
       ) : (
         <a
           href={ROUTES.login}
