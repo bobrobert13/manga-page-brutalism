@@ -10,6 +10,7 @@ const props = defineProps<{
   chapterNumber: number;
   chapterTitle: string;
   userId?: string | null;
+  username?: string | null;
 }>();
 
 const state = useInjectedViewer();
@@ -67,6 +68,7 @@ function closeStudio(): void {
       :manga-title="props.mangaTitle"
       :chapter-number="props.chapterNumber"
       :chapter-title="props.chapterTitle"
+      :initial-username="props.username ?? null"
       @close="closeStudio"
     />
   </div>

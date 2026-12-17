@@ -38,6 +38,8 @@ export interface ViewerProps {
   coverPattern: string;
   acronym: string;
   userId?: string | null;
+  /** Clerk username of the signed-in reader, if already configured. */
+  userUsername?: string | null;
   recentManga?: Manga | null;
   initialMode?: ReadingMode;
   storageKey?: string;

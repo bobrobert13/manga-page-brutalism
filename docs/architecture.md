@@ -236,6 +236,7 @@ Visor (FragmentDock → FragmentStudio)
         ▼
 SQLite fragments.sqlite (volumen /app/data)
         ├── GET/PATCH/DELETE /api/fragments[/:id]  (dueño, Clerk)
+        ├── PATCH /api/account/username            (dueño, Clerk)
         ├── /fragmento/[id]                        (público + pensamiento + share)
         ├── /perfil/[handle]                       (solo públicos, handle de Clerk)
         └── /api/og/fragment/[id]                  (PNG 1200×630, Satori+resvg)
@@ -256,8 +257,12 @@ Decisiones que sostienen el modelo:
   se copia al portapapeles. La preview social es un PNG generado al vuelo.
 - **Sin integración con comentarios.** En esta rama comentarios queda intacto:
   el fragmento se comparte pegando PNG o enlace.
-- **Username obligatorio.** Clerk expone `username` en `AccountProfile`; sin él
-  guardar responde `username_required` y `/cuenta` pide configurarlo.
+- **Username obligatorio, configurable en contexto.** Clerk expone `username`
+  en `AccountProfile`; sin él guardar responde `username_required`.
+  `FragmentStudio` muestra un campo inline dentro del modal (sin redirigir) y
+  lo guarda con `PATCH /api/account/username` (`clerkClient.users.updateUser`);
+  al confirmarlo reintenta el guardado. `/cuenta` ofrece el mismo formulario.
+  Requiere identificar usuarios por **username** en Clerk Dashboard.
 
 | Archivo | Rol |
 | --- | --- |

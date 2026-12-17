@@ -12,12 +12,12 @@ const PROPS = {
   chapterTitle: 'El fin de un viaje',
 };
 
-function mountDock(userId: string | null = null) {
+function mountDock(userId: string | null = null, username: string | null = null) {
   const state = createViewerStateMock();
   return {
     state,
     wrapper: shallowMount(FragmentDock, {
-      props: { ...PROPS, userId },
+      props: { ...PROPS, userId, username },
       global: { provide: viewerProvide(state) },
     }),
   };
@@ -37,7 +37,7 @@ describe('FragmentDock', () => {
   });
 
   it('opens the studio on the current page for signed-in readers', async () => {
-    const { wrapper, state } = mountDock('user_1');
+    const { wrapper, state } = mountDock('user_1', 'guts');
     state.currentIndex.value = 2;
     const button = wrapper.get('button.vp-fragment__btn');
     expect(button.attributes('aria-expanded')).toBe('false');
@@ -52,6 +52,7 @@ describe('FragmentDock', () => {
       mangaTitle: 'Berserk',
       chapterNumber: 374,
       chapterTitle: 'El fin de un viaje',
+      initialUsername: 'guts',
     });
     expect(button.attributes('aria-expanded')).toBe('true');
 

@@ -7,7 +7,10 @@ export type ServiceErrorCode =
   | 'network'
   | 'timeout'
   | 'unavailable'
-  | 'unknown';
+  | 'unknown'
+  | 'invalid_username'
+  | 'username_taken'
+  | 'username_required';
 
 export interface ServiceError {
   code: ServiceErrorCode;

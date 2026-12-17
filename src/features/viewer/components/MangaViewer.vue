@@ -124,6 +124,7 @@ function onClose() {
           :chapter-number="props.chapterNumber"
           :chapter-title="props.chapterTitle"
           :user-id="props.userId"
+          :username="props.userUsername ?? null"
         />
         <ChatDock
           v-if="props.userId"

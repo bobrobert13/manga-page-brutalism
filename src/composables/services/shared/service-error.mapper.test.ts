@@ -84,4 +84,27 @@ describe('toServiceError', () => {
       message: 'Esperá un minuto.',
     });
   });
+
+  it.each([
+    ['username_required', 400],
+    ['invalid_username', 400],
+    ['username_taken', 409],
+  ] as const)('preserves the domain code %s from the API', (code, status) => {
+    const error = axiosError({ status });
+    if (error.response) error.response.data = { error: code, message: 'Mensaje del API.' };
+    expect(toServiceError(error)).toMatchObject({
+      code,
+      status,
+      message: 'Mensaje del API.',
+    });
+  });
+
+  it('keeps a known username code without a server message readable', () => {
+    const error = axiosError({ status: 400 });
+    if (error.response) error.response.data = { error: 'username_required' };
+    expect(toServiceError(error)).toMatchObject({
+      code: 'username_required',
+      message: 'No pudimos actualizar tu nombre de usuario.',
+    });
+  });
 });

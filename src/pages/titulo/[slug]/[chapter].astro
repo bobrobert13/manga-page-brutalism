@@ -14,6 +14,7 @@ import {
 } from '@/config/index.config';
 import { parseReadingMode } from '@/features/viewer/lib/mode-preference';
 import { useConfiguredCatalogService } from '@/composables/services/catalog';
+import { useAccountService } from '@/composables/services/account/useAccountService';
 import { buildBookGraph } from '@/features/seo/lib/jsonld';
 import { resolveDefaultSiteOrigin } from '@/features/seo/lib/site-origin';
 
@@ -36,10 +37,12 @@ if (!Number.isInteger(chapterNum) || chapterNum < 1) {
 }
 
 const catalogService = useConfiguredCatalogService();
-const [mangaResult, chaptersResult, pageCountResult] = await Promise.all([
+const profilePromise = userId ? useAccountService(Astro).getProfile(userId) : Promise.resolve(null);
+const [mangaResult, chaptersResult, pageCountResult, profileResult] = await Promise.all([
   catalogService.getBySlug(slug),
   catalogService.getChapters(slug),
   catalogService.getChapterPageCount(slug, chapterNum),
+  profilePromise,
 ]);
 if (!mangaResult.ok) {
   return new Response(null, { status: mangaResult.error.status ?? 503 });
@@ -58,6 +61,7 @@ if (idx < 0) return new Response(null, { status: 404 });
 const ch = chapters[idx];
 
 const pageCount = pageCountResult.data;
+const userUsername = profileResult?.ok ? profileResult.data.username : null;
 
 // Prev/next chapter
 const prev = idx > 0 ? chapters[idx - 1] : null;
@@ -112,6 +116,7 @@ const jsonLd = buildBookGraph({
     coverPattern={manga.coverPattern}
     acronym={manga.acronym}
     userId={userId}
+    userUsername={userUsername}
     recentManga={userId ? manga : null}
     initialMode={initialMode}
     storageKey={`${slug}-${chapter}`}

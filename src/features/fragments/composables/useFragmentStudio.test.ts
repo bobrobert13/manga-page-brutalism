@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { nextTick, ref } from 'vue';
+import type { AccountProfile } from '@/composables/services/account/account.types';
 import type { Fragment } from '@/types/fragments';
 import type { ViewerPage } from '@/types/viewer';
 import { useFragmentStudio } from './useFragmentStudio';
@@ -32,16 +33,29 @@ const CREATED: Fragment = {
   updatedAt: '2026-01-01T00:00:00.000Z',
 };
 
+const PROFILE: AccountProfile = {
+  id: 'u1',
+  username: 'guts',
+  firstName: 'Guts',
+  lastName: null,
+  primaryEmail: null,
+  imageUrl: '',
+  createdAt: 0,
+};
+
 function setup(overrides: Partial<Parameters<typeof useFragmentStudio>[0]> = {}) {
   const createFragment = vi.fn().mockResolvedValue({ ok: true, data: CREATED });
+  const setUsername = vi.fn().mockResolvedValue({ ok: true, data: PROFILE });
   const studio = useFragmentStudio({
     pages: ref(pages()),
     initialPageIndex: 1,
     context: { mangaSlug: 'berserk', chapterNumber: 374 },
     createFragment,
+    initialUsername: 'guts',
+    setUsername,
     ...overrides,
   });
-  return { studio, createFragment };
+  return { studio, createFragment, setUsername };
 }
 
 describe('useFragmentStudio', () => {
@@ -59,6 +73,13 @@ describe('useFragmentStudio', () => {
     studio.goPrev();
     expect(studio.currentPageNumber.value).toBe(1);
     expect(studio.canPrev.value).toBe(false);
+  });
+
+  it('normalizes the initial username and treats invalid handles as missing', () => {
+    expect(setup({ initialUsername: '  Guts_01 ' }).studio.username.value).toBe('guts_01');
+    expect(setup({ initialUsername: '  Guts_01 ' }).studio.needsUsername.value).toBe(false);
+    expect(setup({ initialUsername: 'con espacios' }).studio.needsUsername.value).toBe(true);
+    expect(setup({ initialUsername: null }).studio.needsUsername.value).toBe(true);
   });
 
   it('selects crops by drag or full page, adds up to four and clears selection on page change', () => {
@@ -144,13 +165,13 @@ describe('useFragmentStudio', () => {
 
     createFragment.mockResolvedValueOnce({
       ok: false,
-      error: { code: 'username_required', message: 'Configurá tu usuario.', status: 400 },
+      error: { code: 'unavailable', message: 'No pudimos guardar el fragmento.', status: 503 },
     });
     studio.removeCrop(0);
     studio.selectFullPage();
     studio.addCrop();
     await studio.save();
-    expect(studio.error.value).toBe('Configurá tu usuario.');
+    expect(studio.error.value).toBe('No pudimos guardar el fragmento.');
 
     createFragment.mockResolvedValueOnce({ ok: true, data: CREATED });
     const pending = studio.save();
@@ -172,5 +193,126 @@ describe('useFragmentStudio', () => {
     empty.studio.selectFullPage();
     empty.studio.addCrop();
     expect(empty.studio.crops.value).toEqual([]);
+  });
+
+  it('blocks saving without a username and retries automatically after setting one', async () => {
+    const { studio, createFragment, setUsername } = setup({ initialUsername: null });
+    studio.selectFullPage();
+    studio.addCrop();
+    studio.setThought('  Una página brutal.  ');
+
+    expect(studio.needsUsername.value).toBe(true);
+    expect(await studio.save()).toBeNull();
+    expect(createFragment).not.toHaveBeenCalled();
+    expect(studio.usernameError.value).toContain('Elegí un nombre de usuario');
+
+    studio.setUsernameDraft('  Guts_01 ');
+    expect(studio.usernameError.value).toBeNull();
+    const result = await studio.submitUsername();
+
+    expect(setUsername).toHaveBeenCalledWith('guts_01');
+    expect(result?.ok).toBe(true);
+    expect(studio.username.value).toBe('guts');
+    expect(studio.needsUsername.value).toBe(false);
+    expect(studio.usernameDraft.value).toBe('');
+    expect(createFragment).toHaveBeenCalledTimes(1);
+    expect(createFragment).toHaveBeenCalledWith(
+      expect.objectContaining({ thought: 'Una página brutal.' })
+    );
+    expect(studio.savedFragment.value).toEqual(CREATED);
+  });
+
+  it('validates the username draft before calling the server', async () => {
+    const { studio, setUsername, createFragment } = setup({ initialUsername: null });
+
+    studio.setUsernameDraft('   ');
+    expect(await studio.submitUsername()).toBeNull();
+    expect(studio.usernameError.value).toContain('Escribí');
+
+    studio.setUsernameDraft('con espacios');
+    expect(await studio.submitUsername()).toBeNull();
+    expect(studio.usernameError.value).toContain('no es válido');
+
+    studio.setUsernameDraft('-inicio');
+    expect(await studio.submitUsername()).toBeNull();
+    expect(studio.usernameError.value).toContain('no es válido');
+
+    expect(setUsername).not.toHaveBeenCalled();
+    expect(createFragment).not.toHaveBeenCalled();
+
+    const missing = setup({ initialUsername: null, setUsername: undefined });
+    missing.studio.setUsernameDraft('guts');
+    expect(await missing.studio.submitUsername()).toBeNull();
+    expect(missing.studio.usernameError.value).toBe('No pudimos guardar tu nombre de usuario.');
+  });
+
+  it('surfaces username server failures and keeps the studio unsaved', async () => {
+    const { studio, createFragment, setUsername } = setup({ initialUsername: null });
+    setUsername.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        code: 'username_taken',
+        message: 'Ese nombre de usuario ya está en uso.',
+        status: 409,
+      },
+    });
+    studio.selectFullPage();
+    studio.addCrop();
+    await studio.save();
+    studio.setUsernameDraft('guts');
+    await studio.submitUsername();
+
+    expect(studio.usernameError.value).toBe('Ese nombre de usuario ya está en uso.');
+    expect(studio.username.value).toBeNull();
+    expect(studio.needsUsername.value).toBe(true);
+    expect(studio.crops.value).toHaveLength(1);
+    expect(createFragment).not.toHaveBeenCalled();
+  });
+
+  it('reveals the username field when the server reports username_required and preserves crops', async () => {
+    const { studio, createFragment, setUsername } = setup();
+    createFragment.mockResolvedValueOnce({
+      ok: false,
+      error: { code: 'username_required', message: 'Configurá tu usuario.', status: 400 },
+    });
+    studio.selectFullPage();
+    studio.addCrop();
+
+    const failed = await studio.save();
+    expect(failed?.ok).toBe(false);
+    expect(studio.needsUsername.value).toBe(true);
+    expect(studio.error.value).toBeNull();
+    expect(studio.usernameError.value).toContain('nombre de usuario');
+    expect(studio.crops.value).toHaveLength(1);
+
+    studio.setUsernameDraft('guts');
+    await studio.submitUsername();
+
+    expect(setUsername).toHaveBeenCalledWith('guts');
+    expect(createFragment).toHaveBeenCalledTimes(2);
+    expect(studio.savedFragment.value).toEqual(CREATED);
+  });
+
+  it('blocks concurrent username submissions and saves while one is in flight', async () => {
+    let resolveUpdate: (value: { ok: true; data: AccountProfile }) => void = () => undefined;
+    const pendingUpdate = new Promise<{ ok: true; data: AccountProfile }>((resolve) => {
+      resolveUpdate = resolve;
+    });
+    const { studio, setUsername, createFragment } = setup({ initialUsername: null });
+    studio.selectFullPage();
+    studio.addCrop();
+    setUsername.mockReturnValueOnce(pendingUpdate);
+
+    studio.setUsernameDraft('guts');
+    const pending = studio.submitUsername();
+    expect(studio.isSettingUsername.value).toBe(true);
+    expect(await studio.submitUsername()).toBeNull();
+    expect(await studio.save()).toBeNull();
+    expect(createFragment).not.toHaveBeenCalled();
+
+    resolveUpdate({ ok: true, data: PROFILE });
+    await pending;
+    expect(studio.isSettingUsername.value).toBe(false);
+    expect(studio.username.value).toBe('guts');
   });
 });

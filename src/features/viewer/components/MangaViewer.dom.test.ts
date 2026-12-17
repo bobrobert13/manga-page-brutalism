@@ -97,7 +97,9 @@ describe('MangaViewer', () => {
   });
 
   it('mounts the fragment dock in the dock bar with chapter context', () => {
-    const wrapper = shallowMount(MangaViewer, { props: { ...PROPS, userId: 'user_1' } });
+    const wrapper = shallowMount(MangaViewer, {
+      props: { ...PROPS, userId: 'user_1', userUsername: 'guts' },
+    });
     expect(wrapper.get('.vp-dock__bar').findComponent(FragmentDock).exists()).toBe(true);
     const dock = wrapper.getComponent(FragmentDock) as unknown as VueWrapper;
     expect(dock.props()).toMatchObject({
@@ -106,6 +108,7 @@ describe('MangaViewer', () => {
       chapterNumber: PROPS.chapterNumber,
       chapterTitle: PROPS.chapterTitle,
       userId: 'user_1',
+      username: 'guts',
     });
   });
 

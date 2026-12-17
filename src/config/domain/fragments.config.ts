@@ -25,6 +25,12 @@ export const FRAGMENTS_CONFIG = {
   handlePattern: /^[a-z0-9][a-z0-9_-]{0,63}$/,
 } as const;
 
+export const USERNAME_MAX_LENGTH = 64;
+export const USERNAME_HINT =
+  'Minúsculas, números, guiones (-) y guion bajo (_). Hasta 64 caracteres.';
+export const USERNAME_EMPTY_ERROR = 'Escribí el nombre de usuario que querés usar.';
+export const USERNAME_FORMAT_ERROR = 'Ese nombre de usuario no es válido. Probá con otro.';
+
 /** Ruta pública de la tarjeta OG PNG de un fragmento. */
 export function fragmentOgImagePath(id: string): string {
   return `/api/og/fragment/${encodeURIComponent(id)}`;

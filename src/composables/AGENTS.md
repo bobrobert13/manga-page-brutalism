@@ -39,10 +39,12 @@ Comportamientos Vue reutilizables y capa de servicios funcionales. Dividido en d
 
 ### `services/account/` — Autenticación
 
-| File                   | Description                                        |
-| ---------------------- | -------------------------------------------------- |
-| `useAccountService.ts` | Acceso server-only a Clerk (`Astro.locals.auth()`) |
-| `account.types.ts`     | Tipos de perfil de usuario                         |
+| File                       | Description                                                               |
+| -------------------------- | ------------------------------------------------------------------------- |
+| `useAccountService.ts`     | Acceso server-only a Clerk (`Astro.locals.auth()`); incluye `setUsername` |
+| `account.mapper.ts`        | Valida respuestas de perfil (`isAccountProfile`)                          |
+| `useAccountHttpService.ts` | Cliente HTTP cliente: `PATCH /api/account/username`                       |
+| `account.types.ts`         | Tipos de perfil de usuario                                                |
 
 ### `services/marketing/` — Contenido Estático
 

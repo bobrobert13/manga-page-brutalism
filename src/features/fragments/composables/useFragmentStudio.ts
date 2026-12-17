@@ -1,15 +1,26 @@
 import { computed, ref, type Ref } from 'vue';
-import { FRAGMENTS_CONFIG, type FragmentLayout } from '@/config/index.config';
+import {
+  FRAGMENTS_CONFIG,
+  USERNAME_EMPTY_ERROR,
+  USERNAME_FORMAT_ERROR,
+  normalizeHandle,
+  type FragmentLayout,
+} from '@/config/index.config';
 import { cropFromDrag, type NormalizedRect } from '@/features/fragments/lib/fragment-crops';
+import type { AccountProfile } from '@/composables/services/account/account.types';
 import type { ServiceResult } from '@/composables/services/shared/service-result';
 import type { ViewerPage } from '@/types/viewer';
 import type { Fragment, FragmentCrop, FragmentDraft } from '@/types/fragments';
+
+const USERNAME_REQUIRED_ERROR = 'Elegí un nombre de usuario para guardar tu fragmento.';
 
 export interface FragmentStudioOptions {
   pages: Ref<readonly ViewerPage[]>;
   initialPageIndex?: number;
   context: { mangaSlug: string; chapterNumber: number };
   createFragment: (draft: FragmentDraft) => Promise<ServiceResult<Fragment>>;
+  initialUsername?: string | null;
+  setUsername?: (username: string) => Promise<ServiceResult<AccountProfile>>;
 }
 
 export function useFragmentStudio(options: FragmentStudioOptions) {
@@ -26,7 +37,12 @@ export function useFragmentStudio(options: FragmentStudioOptions) {
   const isSaving = ref(false);
   const error = ref<string | null>(null);
   const savedFragment = ref<Fragment | null>(null);
+  const username = ref<string | null>(normalizeHandle(options.initialUsername));
+  const usernameDraft = ref('');
+  const usernameError = ref<string | null>(null);
+  const isSettingUsername = ref(false);
   let dragStart: { x: number; y: number } | null = null;
+  let pendingSave = false;
 
   const currentPage = computed<ViewerPage | null>(
     () => options.pages.value[currentIndex.value] ?? null
@@ -37,6 +53,7 @@ export function useFragmentStudio(options: FragmentStudioOptions) {
   const isFull = computed(() => crops.value.length >= FRAGMENTS_CONFIG.maxTiles);
   const canAddCrop = computed(() => selected.value !== null && !isFull.value);
   const thoughtLength = computed(() => thought.value.length);
+  const needsUsername = computed(() => username.value === null);
 
   function clearError(): void {
     error.value = null;
@@ -101,10 +118,57 @@ export function useFragmentStudio(options: FragmentStudioOptions) {
     thought.value = value.slice(0, FRAGMENTS_CONFIG.maxThoughtLength);
   }
 
+  function setUsernameDraft(value: string): void {
+    usernameDraft.value = value;
+    usernameError.value = null;
+  }
+
+  async function submitUsername(): Promise<ServiceResult<AccountProfile> | null> {
+    if (isSettingUsername.value || isSaving.value) return null;
+    const raw = usernameDraft.value;
+    if (raw.trim().length === 0) {
+      usernameError.value = USERNAME_EMPTY_ERROR;
+      return null;
+    }
+    const handle = normalizeHandle(raw);
+    if (!handle) {
+      usernameError.value = USERNAME_FORMAT_ERROR;
+      return null;
+    }
+    if (!options.setUsername) {
+      usernameError.value = 'No pudimos guardar tu nombre de usuario.';
+      return null;
+    }
+
+    isSettingUsername.value = true;
+    usernameError.value = null;
+    const result = await options.setUsername(handle);
+    isSettingUsername.value = false;
+    if (!result.ok) {
+      usernameError.value = result.error.message;
+      return result;
+    }
+
+    username.value = normalizeHandle(result.data.username) ?? handle;
+    usernameDraft.value = '';
+    usernameError.value = null;
+    if (pendingSave) {
+      pendingSave = false;
+      await save();
+    }
+    return result;
+  }
+
   async function save(): Promise<ServiceResult<Fragment> | null> {
-    if (isSaving.value || !options.context.mangaSlug) return null;
+    if (isSaving.value || isSettingUsername.value || !options.context.mangaSlug) return null;
     if (crops.value.length === 0) {
       error.value = 'Agregá al menos un recorte para guardar el fragmento.';
+      return null;
+    }
+    if (needsUsername.value) {
+      pendingSave = true;
+      error.value = null;
+      usernameError.value = USERNAME_REQUIRED_ERROR;
       return null;
     }
     isSaving.value = true;
@@ -118,7 +182,15 @@ export function useFragmentStudio(options: FragmentStudioOptions) {
     });
     isSaving.value = false;
     if (result.ok) {
+      pendingSave = false;
       savedFragment.value = result.data;
+      return result;
+    }
+    if (result.error.code === 'username_required') {
+      username.value = null;
+      pendingSave = true;
+      error.value = null;
+      usernameError.value = 'Tu cuenta todavía no tiene nombre de usuario. Elegí uno para guardar.';
       return result;
     }
     error.value = result.error.message;
@@ -137,6 +209,11 @@ export function useFragmentStudio(options: FragmentStudioOptions) {
     isSaving,
     error,
     savedFragment,
+    username,
+    needsUsername,
+    usernameDraft,
+    usernameError,
+    isSettingUsername,
     canPrev,
     canNext,
     isFull,
@@ -154,6 +231,8 @@ export function useFragmentStudio(options: FragmentStudioOptions) {
     removeCrop,
     setLayout,
     setThought,
+    setUsernameDraft,
+    submitUsername,
     clearError,
     save,
   };

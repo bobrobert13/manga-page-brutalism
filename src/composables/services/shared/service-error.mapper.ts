@@ -1,5 +1,11 @@
 import axios from 'axios';
-import { createServiceError, type ServiceError } from './service-error';
+import { createServiceError, type ServiceError, type ServiceErrorCode } from './service-error';
+
+const USERNAME_ERROR_CODES = new Set<ServiceErrorCode>([
+  'username_required',
+  'invalid_username',
+  'username_taken',
+]);
 
 /** Mensaje de dominio que el API ya redactó en español, si vino en el cuerpo. */
 function serverMessage(error: unknown): string | null {
@@ -8,6 +14,17 @@ function serverMessage(error: unknown): string | null {
   if (typeof data !== 'object' || data === null || !('message' in data)) return null;
   return typeof data.message === 'string' && data.message.trim().length > 0
     ? data.message.trim()
+    : null;
+}
+
+/** Códigos de dominio de username que la UI necesita distinguir. */
+function serverUsernameCode(error: unknown): ServiceErrorCode | null {
+  if (!axios.isAxiosError(error)) return null;
+  const data: unknown = error.response?.data;
+  if (typeof data !== 'object' || data === null || !('error' in data)) return null;
+  const code = (data as { error?: unknown }).error;
+  return typeof code === 'string' && USERNAME_ERROR_CODES.has(code as ServiceErrorCode)
+    ? (code as ServiceErrorCode)
     : null;
 }
 
@@ -58,6 +75,15 @@ export function toServiceError(error: unknown): ServiceError {
     return createServiceError('network', 'No pudimos conectar con el servicio.', {
       retryable: true,
     });
+  }
+
+  const usernameCode = serverUsernameCode(error);
+  if (usernameCode) {
+    return createServiceError(
+      usernameCode,
+      custom ?? 'No pudimos actualizar tu nombre de usuario.',
+      { status }
+    );
   }
 
   return createServiceError('unknown', custom ?? 'No pudimos completar la solicitud.', { status });

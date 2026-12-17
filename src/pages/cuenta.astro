@@ -21,6 +21,7 @@ import { clerkAppearance } from '@/features/auth/lib/clerk-appearance';
 import { HTTP_CONFIG, ROUTES, SITE, normalizeHandle } from '@/config/index.config';
 import { useAccountService } from '@/composables/services/account/useAccountService';
 import FragmentsManager from '@/features/fragments/components/FragmentsManager.vue';
+import UsernameForm from '@/features/fragments/components/UsernameForm.vue';
 import { getFragmentsRuntime } from '@/features/fragments/server/fragments-runtime';
 
 // Server-side gate: redirect signed-out users to /login with a redirect_url
@@ -42,9 +43,8 @@ const fragments = getFragmentsRuntime().repository.listByAuthor(auth.userId);
 const publicHandle = normalizeHandle(user.username);
 const publicProfileHref =
   publicHandle && fragments.length > 0 ? ROUTES.profile(publicHandle) : null;
-const profileHint = !publicHandle
-  ? 'Configurá un nombre de usuario en tu cuenta de Clerk para guardar fragmentos y publicar tu perfil.'
-  : fragments.length === 0
+const profileHint =
+  publicHandle && fragments.length === 0
     ? 'Guardá tu primer fragmento desde el visor para activar tu perfil público.'
     : null;
 
@@ -74,7 +74,12 @@ const STATS = [
             </span>
           </span>
         </h1>
-        <UserButton appearance={clerkAppearance} signInUrl={ROUTES.login} />
+        <UserButton
+          appearance={clerkAppearance}
+          signInUrl={ROUTES.login}
+          userProfileMode="navigation"
+          userProfileUrl={ROUTES.account}
+        />
       </div>
     </div>
 
@@ -117,6 +122,12 @@ const STATS = [
             </dd>
           </div>
         </dl>
+
+        {!publicHandle && (
+          <div class="mt-6">
+            <UsernameForm client:visible username={null} />
+          </div>
+        )}
 
         <div class="mt-6 flex flex-wrap gap-3">
           <a

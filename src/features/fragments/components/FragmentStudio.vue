@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRef } from 'vue';
-import { FRAGMENTS_CONFIG, ROUTES, type FragmentLayout } from '@/config/index.config';
+import {
+  FRAGMENTS_CONFIG,
+  ROUTES,
+  USERNAME_HINT,
+  USERNAME_MAX_LENGTH,
+  type FragmentLayout,
+} from '@/config/index.config';
 import { useFocusTrap } from '@/composables/shared/useFocusTrap';
+import { useAccountHttpService } from '@/composables/services/account/useAccountHttpService';
 import { useFragmentsService } from '@/composables/services/fragments/useFragmentsService';
 import { croppedPageSvg } from '../lib/fragment-crops';
 import { useFragmentStudio } from '../composables/useFragmentStudio';
@@ -16,22 +23,27 @@ const props = defineProps<{
   mangaTitle: string;
   chapterNumber: number;
   chapterTitle: string;
+  initialUsername?: string | null;
 }>();
 
 const emit = defineEmits<{ close: [] }>();
 
 const panelRef = ref<HTMLElement | null>(null);
 const stageRef = ref<HTMLElement | null>(null);
+const usernameInputRef = ref<HTMLInputElement | null>(null);
 const active = ref(false);
 useFocusTrap(panelRef, active);
 let previousBodyOverflow = '';
 
 const service = useFragmentsService();
+const accountService = useAccountHttpService();
 const studio = useFragmentStudio({
   pages: toRef(props, 'pages'),
   initialPageIndex: props.initialPageIndex,
   context: { mangaSlug: props.mangaSlug, chapterNumber: props.chapterNumber },
   createFragment: (draft) => service.createFragment(draft),
+  initialUsername: props.initialUsername ?? null,
+  setUsername: (username) => accountService.setUsername(username),
 });
 
 const isDragging = ref(false);
@@ -94,8 +106,28 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 function requestClose(): void {
-  if (studio.isSaving.value) return;
+  if (studio.isSaving.value || studio.isSettingUsername.value) return;
   emit('close');
+}
+
+function onUsernameInput(event: Event): void {
+  const target = event.target as HTMLInputElement | null;
+  studio.setUsernameDraft(target?.value ?? '');
+}
+
+async function onSubmitUsername(): Promise<void> {
+  await studio.submitUsername();
+  await nextTick();
+  if (studio.usernameError.value) usernameInputRef.value?.focus();
+}
+
+async function onSave(): Promise<void> {
+  await studio.save();
+  await nextTick();
+  if (studio.needsUsername.value) {
+    usernameInputRef.value?.focus();
+    usernameInputRef.value?.scrollIntoView?.({ block: 'nearest' });
+  }
 }
 
 function onLayoutChange(next: FragmentLayout, event: Event): void {
@@ -306,6 +338,50 @@ onBeforeUnmount(() => {
               </div>
             </fieldset>
 
+            <section
+              v-if="studio.needsUsername.value"
+              class="fragment-studio__username"
+              aria-label="Nombre de usuario"
+            >
+              <label class="fragment-studio__thought" for="fragment-studio-username">
+                <span class="fragment-studio__section-title">Tu usuario</span>
+                <span class="fragment-studio__username-field">
+                  <span class="fragment-studio__username-at" aria-hidden="true">@</span>
+                  <input
+                    id="fragment-studio-username"
+                    ref="usernameInputRef"
+                    class="fragment-studio__username-input"
+                    type="text"
+                    name="username"
+                    autocomplete="username"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    :value="studio.usernameDraft.value"
+                    :maxlength="USERNAME_MAX_LENGTH"
+                    :aria-invalid="studio.usernameError.value ? 'true' : undefined"
+                    aria-describedby="fragment-studio-username-hint"
+                    placeholder="tu-usuario"
+                    @input="onUsernameInput"
+                    @keydown.enter.prevent="onSubmitUsername"
+                  />
+                </span>
+              </label>
+              <p id="fragment-studio-username-hint" class="fragment-studio__hint">
+                {{ USERNAME_HINT }}
+              </p>
+              <p v-if="studio.usernameError.value" class="fragment-studio__error" role="alert">
+                {{ studio.usernameError.value }}
+              </p>
+              <button
+                type="button"
+                class="fragment-studio__btn"
+                :disabled="studio.isSettingUsername.value"
+                @click="onSubmitUsername"
+              >
+                {{ studio.isSettingUsername.value ? 'Guardando usuario…' : 'Usar este usuario' }}
+              </button>
+            </section>
+
             <label class="fragment-studio__thought">
               <span class="fragment-studio__section-title">
                 Pensamiento (opcional)
@@ -334,7 +410,7 @@ onBeforeUnmount(() => {
                 type="button"
                 class="fragment-studio__btn fragment-studio__btn--primary"
                 :disabled="studio.crops.value.length === 0 || studio.isSaving.value"
-                @click="studio.save"
+                @click="onSave"
               >
                 {{ studio.isSaving.value ? 'Guardando…' : 'Guardar fragmento' }}
               </button>
